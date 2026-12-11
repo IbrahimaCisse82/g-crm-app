@@ -9,6 +9,7 @@ import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errors';
 
 export default function ProductsPage() {
   const { produits, fmt, createModalTrigger } = useApp();
@@ -45,13 +46,13 @@ export default function ProductsPage() {
       else await produits.add(form);
       setShowModal(false);
       toast.success(editId ? 'Produit modifié' : 'Produit ajouté');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const del = async () => {
     if (!deleteTarget) return;
     try { await produits.remove(deleteTarget.id); toast.success('Supprimé'); }
-    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 

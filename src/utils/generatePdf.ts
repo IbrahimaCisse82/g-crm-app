@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatDate } from '@/lib/formatDate';
 import { toast } from 'sonner';
+import { resolveCountry, penalitesPourPays, montantEnLettres } from '@/lib/fiscal';
 
 interface PdfArticle {
   nom: string;
@@ -57,6 +58,7 @@ interface PdfData {
     regime_fiscal?: string | null;
     devise?: string;
     logo_url?: string | null;
+    pays?: string | null;
   } | null;
 }
 
@@ -72,6 +74,8 @@ function esc(str: string | number | null | undefined): string {
 
 const fmt = (n: number, devise = 'FCFA') =>
   new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' ' + esc(devise);
+
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const fmtDate = (d: string | null | undefined) => {
   if (!d) return '';
@@ -104,13 +108,18 @@ export function generatePdfHtml(data: PdfData): string {
   const retenuePct = data.retenue_source_pct ?? 0;
   const retenueAmount = data.montant_retenue ?? (retenuePct > 0 ? Math.round(data.montant_ht * retenuePct / 100) : 0);
   const netAPayer = data.net_a_payer ?? (data.montant_ttc - retenueAmount);
+  const country = resolveCountry(data.entreprise);
+  const idLabel = country.idFiscal;
+  const penalites = penalitesPourPays(data.penalites_retard, country);
+  const montantFinal = retenuePct > 0 ? netAPayer : data.montant_ttc;
+  const arreteLabel = { facture: 'Arrêtée la présente facture', devis: 'Arrêté le présent devis', recu: 'Arrêté le présent reçu', avoir: 'Arrêté le présent avoir' }[data.type];
 
   // Footer info parts
   const footerParts: string[] = [companyName];
   if (data.entreprise?.adresse) footerParts.push(esc(data.entreprise.adresse));
   if (data.entreprise?.telephone) footerParts.push('Tél: ' + esc(data.entreprise.telephone));
   if (data.entreprise?.email) footerParts.push(esc(data.entreprise.email));
-  if (data.entreprise?.ninea) footerParts.push('NINEA: ' + esc(data.entreprise.ninea));
+  if (data.entreprise?.ninea) footerParts.push(idLabel + ': ' + esc(data.entreprise.ninea));
   if (data.entreprise?.rccm) footerParts.push('RCCM: ' + esc(data.entreprise.rccm));
   if (data.entreprise?.regime_fiscal) footerParts.push('Régime: ' + esc(data.entreprise.regime_fiscal));
 
@@ -144,6 +153,8 @@ export function generatePdfHtml(data: PdfData): string {
   table.lines tbody td { padding: 9px 10px; border-bottom: 1px solid #eee; font-size: 11.5px; }
   table.lines tbody td.right { text-align: right; }
   .totals { display: flex; justify-content: flex-end; gap: 18px; flex-wrap: wrap; }
+  .amount-words { margin: 14px 0 4px; font-size: 11px; color: #333; font-style: italic; }
+  .amount-words strong { font-style: normal; }
   .tva-recap { min-width: 220px; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 10px; }
   .tva-recap .label { font-size: 9px; text-transform: uppercase; color: #999; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px; }
   .tva-recap-row { display: flex; justify-content: space-between; font-size: 10.5px; padding: 2px 0; color: #444; }
@@ -176,7 +187,7 @@ export function generatePdfHtml(data: PdfData): string {
       ${data.entreprise?.adresse ? `<p>${esc(data.entreprise.adresse)}</p>` : ''}
       ${data.entreprise?.telephone ? `<p>Tél: ${esc(data.entreprise.telephone)}</p>` : ''}
       ${data.entreprise?.email ? `<p>${esc(data.entreprise.email)}</p>` : ''}
-      ${data.entreprise?.ninea ? `<p><strong>NINEA :</strong> ${esc(data.entreprise.ninea)}</p>` : ''}
+      ${data.entreprise?.ninea ? `<p><strong>${idLabel} :</strong> ${esc(data.entreprise.ninea)}</p>` : ''}
       ${data.entreprise?.rccm ? `<p><strong>RCCM :</strong> ${esc(data.entreprise.rccm)}</p>` : ''}
       ${data.entreprise?.regime_fiscal ? `<p><strong>Régime fiscal :</strong> ${esc(data.entreprise.regime_fiscal)}</p>` : ''}
       </div>
@@ -200,7 +211,7 @@ export function generatePdfHtml(data: PdfData): string {
     ${data.clientDetails?.adresse ? `<p>${esc(data.clientDetails.adresse)}</p>` : ''}
     ${data.clientDetails?.telephone ? `<p>Tél: ${esc(data.clientDetails.telephone)}</p>` : ''}
     ${data.clientDetails?.email ? `<p>${esc(data.clientDetails.email)}</p>` : ''}
-    ${data.clientDetails?.ninea ? `<p><strong>NINEA :</strong> ${esc(data.clientDetails.ninea)}</p>` : ''}
+    ${data.clientDetails?.ninea ? `<p><strong>${idLabel} :</strong> ${esc(data.clientDetails.ninea)}</p>` : ''}
   </div>
 
   ${data.type === 'recu' ? `
@@ -258,14 +269,16 @@ export function generatePdfHtml(data: PdfData): string {
   ${data.type === 'avoir' && data.motif ? `<div class="notes"><strong>Motif :</strong> ${esc(data.motif)}</div>` : ''}
   `}
 
+  <div class="amount-words">${arreteLabel} à la somme de : <strong>${esc(capitalize(montantEnLettres(montantFinal, devise)))}</strong>${retenuePct > 0 && data.type === 'facture' ? ' (net à payer)' : ''}.</div>
+
   ${data.notes ? `<div class="notes"><strong>Notes :</strong> ${esc(data.notes)}</div>` : ''}
 
   ${data.type === 'facture' ? `
   <div class="legal">
     ${data.conditions_paiement ? `<div><strong>Conditions de paiement :</strong> ${esc(data.conditions_paiement)}</div>` : ''}
-    ${data.penalites_retard ? `<div style="margin-top:4px;"><strong>Pénalités de retard :</strong> ${esc(data.penalites_retard)}</div>` : ''}
-    ${retenuePct > 0 ? `<div style="margin-top:4px;"><strong>Retenue à la source :</strong> Conformément au Code Général des Impôts du Sénégal, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.</div>` : ''}
-    ${data.entreprise?.regime_fiscal === 'Exonéré' ? `<div style="margin-top:4px;"><strong>TVA non applicable</strong> — article 293 B du CGI.</div>` : ''}
+    ${penalites ? `<div style="margin-top:4px;"><strong>Pénalités de retard :</strong> ${esc(penalites)}</div>` : ''}
+    ${retenuePct > 0 ? `<div style="margin-top:4px;"><strong>Retenue à la source :</strong> Conformément au ${esc(country.codeImpots)}, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.</div>` : ''}
+    ${data.entreprise?.regime_fiscal === 'Exonéré' ? `<div style="margin-top:4px;"><strong>TVA non applicable</strong> — entreprise non assujettie à la TVA.</div>` : ''}
   </div>
 
   <div class="signature">
@@ -335,16 +348,19 @@ async function renderClientPdf(data: PdfData, iframe: HTMLIFrameElement): Promis
     const imgWidth = pdfWidth;
     const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
-    if (imgHeight <= pdfHeight) {
-      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
+    // Le contenu dépasse souvent l'A4 de quelques pixels (marges, arrondis) : on le ramène sur une page
+    // plutôt que de créer une page presque vide.
+    if (imgHeight <= pdfHeight + 3) {
+      const h = Math.min(imgHeight, pdfHeight);
+      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth * (h / imgHeight), h);
     } else {
       let position = 0;
       let remaining = imgHeight;
-      while (remaining > 0) {
+      while (remaining > 3) {
         pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
         remaining -= pdfHeight;
         position -= pdfHeight;
-        if (remaining > 0) pdf.addPage();
+        if (remaining > 3) pdf.addPage();
       }
     }
 

@@ -11,9 +11,11 @@ import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errors';
+import { resolveCountry } from '@/lib/fiscal';
 
 export default function ClientsPage() {
-  const { clients, factures, devis, createModalTrigger, subscription } = useApp();
+  const { clients, factures, devis, createModalTrigger, subscription, entreprise } = useApp();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -61,7 +63,7 @@ export default function ClientsPage() {
       else await clients.add(form);
       setShowModal(false);
       toast.success(editId ? 'Client modifié' : 'Client ajouté');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const del = async () => {
@@ -76,7 +78,7 @@ export default function ClientsPage() {
     try {
       await clients.remove(deleteTarget.id);
       toast.success('Client supprimé');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 
@@ -213,7 +215,7 @@ export default function ClientsPage() {
                 <option>Inactif</option>
               </select>
             </div>
-            <FormField label="NINEA" value={form.ninea} onChange={v => setForm({ ...form, ninea: v })} />
+            <FormField label={resolveCountry(entreprise.data).idFiscal} value={form.ninea} onChange={v => setForm({ ...form, ninea: v })} />
             <div className="lg:col-span-2">
               <FormField label="Adresse" value={form.adresse} onChange={v => setForm({ ...form, adresse: v })} />
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type { Tables } from '@/integrations/supabase/types';
+import { montantDu } from '@/lib/fiscal';
 
 type Facture = Tables<'factures'>;
 
@@ -47,12 +48,12 @@ export function useOverdueNotifications({ factures, enabled, cliName, fmt }: Use
       if (overdue.length === 1) {
         const f = overdue[0];
         new Notification('🧾 Facture en retard', {
-          body: `${f.numero} — ${cliName(f.client_id)} — ${fmt(f.montant_ttc - (f.montant_regle || 0))} restant`,
+          body: `${f.numero} — ${cliName(f.client_id)} — ${fmt(montantDu(f) - (f.montant_regle || 0))} restant`,
           icon: '/pwa-icon-192.png',
           tag: 'overdue-invoices',
         });
       } else {
-        const total = overdue.reduce((s, f) => s + (f.montant_ttc - (f.montant_regle || 0)), 0);
+        const total = overdue.reduce((s, f) => s + (montantDu(f) - (f.montant_regle || 0)), 0);
         new Notification(`🧾 ${overdue.length} factures en retard`, {
           body: `Total impayé : ${fmt(total)}`,
           icon: '/pwa-icon-192.png',

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { getOverdueInvoices } from '@/hooks/useOverdueNotifications';
 import { useApp } from '@/context/AppContext';
 import { formatDate } from '@/lib/formatDate';
+import { montantDu } from '@/lib/fiscal';
 
 export default function NotificationBell() {
   const { factures, cliName, fmt } = useApp();
@@ -57,7 +58,7 @@ export default function NotificationBell() {
               </div>
             ) : (
               overdue.map(f => {
-                const reste = f.montant_ttc - (f.montant_regle || 0);
+                const reste = montantDu(f) - (f.montant_regle || 0);
                 return (
                   <button
                     key={f.id}

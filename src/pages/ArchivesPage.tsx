@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { exportPortabilityZip } from '@/utils/exportPortability';
 import { Archive, RotateCcw, Trash2, Download, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { errorMessage } from '@/lib/errors';
 
 const TABLE_LABELS: Record<string, string> = {
   clients: 'Client',
@@ -30,7 +31,7 @@ export default function ArchivesPage() {
     try {
       await archives.restore(table, id);
       toast.success('Élément restauré');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const handlePurge = async () => {
@@ -38,7 +39,7 @@ export default function ArchivesPage() {
     try {
       await archives.purge(purgeTarget.table, purgeTarget.id);
       toast.success('Élément supprimé définitivement');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setPurgeTarget(null);
   };
 
@@ -59,7 +60,7 @@ export default function ArchivesPage() {
       }, entreprise.data?.nom || 'mon-entreprise');
       toast.success('Archive ZIP téléchargée');
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur lors de l\'export');
+      toast.error(errorMessage(e, 'Erreur lors de l\'export'));
     } finally {
       setExporting(false);
     }

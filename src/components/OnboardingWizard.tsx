@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { useProfile } from '@/hooks/useSupabaseData';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Building2, Receipt, Rocket, Check, ArrowRight, ArrowLeft } from 'lucide-react';
 import { REGIMES_FISCAUX } from '@/types';
 import { toast } from 'sonner';
+import { errorMessage } from '@/lib/errors';
 
 const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'C\'est parti'];
 
@@ -26,7 +27,19 @@ export default function OnboardingWizard() {
     penalites_retard_defaut: 'Pénalités de retard : 1,5 % par mois de retard',
   });
 
-  const open = !profile.isLoading && !!profile.data && profile.data.onboarding_completed === false;
+  const needsOnboarding = !profile.isLoading && !!profile.data && profile.data.onboarding_completed === false;
+  // Entreprise déjà configurée (nom + au moins une coordonnée) : pas d'assistant, on marque l'onboarding comme fait
+  const alreadyConfigured = !entreprise.isLoading && !!entreprise.data?.nom &&
+    !!(entreprise.data.adresse || entreprise.data.telephone || entreprise.data.ninea || entreprise.data.rccm);
+  const autoCompleted = useRef(false);
+  useEffect(() => {
+    if (needsOnboarding && alreadyConfigured && !autoCompleted.current) {
+      autoCompleted.current = true;
+      profile.update({ onboarding_completed: true }).catch(() => { autoCompleted.current = false; });
+    }
+  }, [needsOnboarding, alreadyConfigured, profile]);
+
+  const open = needsOnboarding && !entreprise.isLoading && !alreadyConfigured;
   if (!open) return null;
 
   const initialNom = form.nom || entreprise.data?.nom || '';
@@ -38,10 +51,10 @@ export default function OnboardingWizard() {
       if (!skip) {
         await entreprise.upsert({
           nom: initialNom || 'Mon Entreprise',
-          telephone: form.telephone || null,
-          adresse: form.adresse || null,
-          ninea: form.ninea || null,
-          rccm: form.rccm || null,
+          telephone: form.telephone || entreprise.data?.telephone || null,
+          adresse: form.adresse || entreprise.data?.adresse || null,
+          ninea: form.ninea || entreprise.data?.ninea || null,
+          rccm: form.rccm || entreprise.data?.rccm || null,
           regime_fiscal: form.regime_fiscal,
           tva: Number(form.tva) || 0,
           devise: form.devise,
@@ -52,7 +65,7 @@ export default function OnboardingWizard() {
       await profile.update({ onboarding_completed: true });
       toast.success(skip ? 'Configuration passée' : 'Configuration terminée. Bienvenue !');
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur lors de l\'enregistrement');
+      toast.error(errorMessage(e, 'Erreur lors de l\'enregistrement'));
     } finally {
       setSaving(false);
     }

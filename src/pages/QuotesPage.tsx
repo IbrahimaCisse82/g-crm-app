@@ -20,6 +20,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
+import { errorMessage } from '@/lib/errors';
 
 export default function QuotesPage() {
   const { devis, factures, clients, produits, entreprise, cliName, fmt, createModalTrigger, subscription } = useApp();
@@ -117,13 +118,13 @@ export default function QuotesPage() {
         toast.success('Devis créé');
       }
       setShowModal(false);
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setSaving(false);
   };
 
   const updateStatus = async (id: string, statut: string) => {
     try { await devis.update(id, { statut }); toast.success(`Devis marqué "${statut}"`); }
-    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const convertToInvoice = async (d: typeof devis.data[0]) => {
@@ -133,13 +134,13 @@ export default function QuotesPage() {
       await devis.update(d.id, { statut: 'Converti' });
       toast.success('Devis converti en facture !');
       navigate('/factures');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const del = async () => {
     if (!deleteTarget) return;
     try { await devis.remove(deleteTarget.id); toast.success('Devis supprimé'); }
-    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 

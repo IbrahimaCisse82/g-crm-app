@@ -7,6 +7,8 @@ import { Upload, X, Trash2 } from 'lucide-react';
 import { useProfile } from '@/hooks/useSupabaseData';
 import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { errorMessage } from '@/lib/errors';
+import { COUNTRIES, resolveCountry, penalitesPourPays, type CountryCode } from '@/lib/fiscal';
 
 export default function CompanyPage() {
   const { entreprise } = useApp();
@@ -31,6 +33,7 @@ export default function CompanyPage() {
     regime_fiscal: co?.regime_fiscal || 'Réel',
     conditions_paiement_defaut: co?.conditions_paiement_defaut || '',
     penalites_retard_defaut: co?.penalites_retard_defaut || '',
+    pays: resolveCountry(co).code as string,
   });
 
   useEffect(() => {
@@ -50,9 +53,12 @@ export default function CompanyPage() {
         regime_fiscal: co.regime_fiscal || 'Réel',
         conditions_paiement_defaut: co.conditions_paiement_defaut || '',
         penalites_retard_defaut: co.penalites_retard_defaut || '',
+        pays: resolveCountry(co).code,
       });
     }
   }, [co, prevId]);
+
+  const idLabel = (COUNTRIES[form.pays as CountryCode] ?? COUNTRIES.SN).idFiscal;
 
   const uploadLogo = async (file: File) => {
     if (!user) return;
@@ -84,7 +90,7 @@ export default function CompanyPage() {
       setForm(f => ({ ...f, logo_url: url }));
       toast.success('Logo uploadé !');
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur upload');
+      toast.error(errorMessage(e, 'Erreur upload'));
     }
     setUploading(false);
   };
@@ -96,10 +102,14 @@ export default function CompanyPage() {
   const save = async () => {
     setSaving(true);
     try {
-      await entreprise.upsert(form);
+      const { pays, ...rest } = form;
+      const hasPaysColumn = !!co && 'pays' in co;
+      // Pénalités sénégalaises (COCC) remplacées si l'entreprise est d'un autre pays
+      const penalites = penalitesPourPays(rest.penalites_retard_defaut, COUNTRIES[pays as CountryCode] ?? COUNTRIES.SN);
+      await entreprise.upsert({ ...rest, penalites_retard_defaut: penalites, ...(hasPaysColumn ? { pays } : {}) });
       toast.success('Sauvegardé !');
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     }
     setSaving(false);
   };
@@ -166,7 +176,7 @@ export default function CompanyPage() {
               <Field label="Email" value={form.email} onChange={v => setForm({ ...form, email: v })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="NINEA" value={form.ninea} onChange={v => setForm({ ...form, ninea: v })} />
+              <Field label={`${idLabel} (identifiant fiscal)`} value={form.ninea} onChange={v => setForm({ ...form, ninea: v })} />
               <Field label="RCCM" value={form.rccm} onChange={v => setForm({ ...form, rccm: v })} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -185,6 +195,16 @@ export default function CompanyPage() {
                   <option>GNF</option>
                 </select>
               </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Pays (mentions légales des factures)</label>
+              <select
+                className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary focus:ring-[3px] focus:ring-primary/10 w-full"
+                value={form.pays}
+                onChange={e => setForm({ ...form, pays: e.target.value })}
+              >
+                {Object.values(COUNTRIES).map(c => <option key={c.code} value={c.code}>{c.nom}</option>)}
+              </select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Régime fiscal (DGI)</label>
@@ -251,7 +271,7 @@ export default function CompanyPage() {
               </div>
             </div>
             <div className="text-[9px] text-muted-foreground">
-              NINEA : <b>{form.ninea || '—'}</b> &nbsp;|&nbsp; RCCM : <b>{form.rccm || '—'}</b> &nbsp;|&nbsp; Devise : <b>{form.devise}</b>
+              {idLabel} : <b>{form.ninea || '—'}</b> &nbsp;|&nbsp; RCCM : <b>{form.rccm || '—'}</b> &nbsp;|&nbsp; Devise : <b>{form.devise}</b>
             </div>
           </div>
         </div>

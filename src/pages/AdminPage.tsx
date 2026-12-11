@@ -12,6 +12,7 @@ import {
   Mail, Phone,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errors';
 
 type RequestRow = {
   id: string;
@@ -277,7 +278,7 @@ function PricingSection() {
       qc.invalidateQueries({ queryKey: ['admin', 'pricing'] });
       qc.invalidateQueries({ queryKey: ['plan_pricing'] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     } finally {
       setSaving(null);
     }
@@ -543,7 +544,7 @@ function RequestsSection({ requests, loading, userLabel, userEmail, onChanged }:
       setMonths(1);
       onChanged();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     } finally {
       setSubmitting(false);
     }
@@ -816,7 +817,7 @@ function SubscriptionsSection({ subs, loading, userLabel, userEmail, onChanged }
       setRevokeTarget(null);
       onChanged();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     } finally {
       setSubmitting(false);
     }

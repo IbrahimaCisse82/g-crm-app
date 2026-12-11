@@ -15,6 +15,8 @@ import { JOURNAL_CATEGORIES, PAYMENT_MODES } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { usePayment } from '@/hooks/usePayment';
 import { CategoriesManager } from '@/components/CategoriesManager';
+import { errorMessage } from '@/lib/errors';
+import { montantDu } from '@/lib/fiscal';
 
 export default function JournalPage() {
   const { journal, factures, comptes, fmt, cliName, createModalTrigger, categories } = useApp();
@@ -65,7 +67,7 @@ export default function JournalPage() {
   const handleSelectInvoice = (factureId: string) => {
     const inv = pendingInvoices.find(f => f.id === factureId);
     if (!inv) { setForm({ ...form, facture_id: '', libelle: '', montant: 0 }); return; }
-    const reste = inv.montant_ttc - (inv.montant_regle || 0);
+    const reste = montantDu(inv) - (inv.montant_regle || 0);
     setForm({
       ...form,
       facture_id: inv.id,
@@ -103,7 +105,7 @@ export default function JournalPage() {
       }
       setShowModal(false);
       toast.success('Transaction ajoutée');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     finally { setSaving(false); }
   };
 
@@ -115,7 +117,7 @@ export default function JournalPage() {
       setNewCatName('');
       setShowNewCat(false);
       toast.success('Catégorie ajoutée');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const del = async () => {
@@ -123,7 +125,7 @@ export default function JournalPage() {
     try {
       await journal.remove(deleteTarget.id);
       toast.success('Supprimé');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 
@@ -302,7 +304,7 @@ export default function JournalPage() {
                 >
                   <option value="">— Sélectionner une facture —</option>
                   {pendingInvoices.map(f => {
-                    const reste = f.montant_ttc - (f.montant_regle || 0);
+                    const reste = montantDu(f) - (f.montant_regle || 0);
                     return (
                       <option key={f.id} value={f.id}>
                         {f.numero} — {cliName(f.client_id)} — Reste: {fmt(reste)}
