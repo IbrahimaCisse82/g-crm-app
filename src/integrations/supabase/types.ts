@@ -334,6 +334,7 @@ export type Database = {
           ninea: string | null
           nom: string
           penalites_retard_defaut: string | null
+          pays: string
           rccm: string | null
           regime_fiscal: string | null
           slogan: string | null
@@ -353,6 +354,7 @@ export type Database = {
           ninea?: string | null
           nom?: string
           penalites_retard_defaut?: string | null
+          pays?: string
           rccm?: string | null
           regime_fiscal?: string | null
           slogan?: string | null
@@ -372,6 +374,7 @@ export type Database = {
           ninea?: string | null
           nom?: string
           penalites_retard_defaut?: string | null
+          pays?: string
           rccm?: string | null
           regime_fiscal?: string | null
           slogan?: string | null

@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CardSkeleton } from '@/components/LoadingSkeleton';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errors';
 
 export default function CashPage() {
   const { comptes, journal, fmt, createModalTrigger } = useApp();
@@ -84,13 +85,13 @@ export default function CashPage() {
         toast.success('Compte ajouté');
       }
       setShowModal(false);
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const del = async () => {
     if (!deleteTarget) return;
     try { await comptes.remove(deleteTarget.id); toast.success('Supprimé'); }
-    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 

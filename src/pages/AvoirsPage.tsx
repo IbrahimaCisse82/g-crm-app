@@ -16,6 +16,7 @@ import type { ArticleLine } from '@/types';
 import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errors';
 
 const defaultForm = {
   facture_id: '',
@@ -91,7 +92,7 @@ export default function AvoirsPage() {
       toast.success('Avoir créé');
       setShowModal(false);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     }
     setSaving(false);
   };
@@ -99,7 +100,7 @@ export default function AvoirsPage() {
   const del = async () => {
     if (!deleteTarget) return;
     try { await avoirs.remove(deleteTarget.id); toast.success('Avoir supprimé'); }
-    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 
@@ -225,7 +226,7 @@ export default function AvoirsPage() {
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Facture source *</label>
               <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.facture_id} onChange={e => onFactureChange(e.target.value)}>
                 <option value="">— Sélectionner —</option>
-                {factures.data.map(f => <option key={f.id} value={f.id}>{f.numero} — {cliName(f.client_id)}</option>)}
+                {factures.data.filter(f => f.statut !== 'Annulée').map(f => <option key={f.id} value={f.id}>{f.numero} — {cliName(f.client_id)}</option>)}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -250,7 +251,7 @@ export default function AvoirsPage() {
           </div>
           <div className="bg-background border border-border rounded-lg p-3 mb-3.5">
             <div className="flex justify-between text-xs mb-1"><span>Total HT</span><span className="font-bold">{fmt(totalHT)}</span></div>
-            <div className="flex justify-between text-xs mb-1"><span>TVA ({tva}%)</span><span className="font-bold">{fmt(totalTVA)}</span></div>
+            <div className="flex justify-between text-xs mb-1"><span>TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>
             <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Total avoir TTC</span><span className="text-destructive">−{fmt(totalTTC)}</span></div>
           </div>
           <div className="flex flex-col gap-1.5 mb-3">

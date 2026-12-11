@@ -1,5 +1,6 @@
 import { useApp } from '@/context/AppContext';
 import { computePayment } from '@/lib/invoiceCalc';
+import { montantDu } from '@/lib/fiscal';
 
 interface PaymentParams {
   factureId: string;
@@ -15,7 +16,7 @@ export function usePayment() {
     const inv = factures.data.find(f => f.id === factureId);
     if (!inv) throw new Error('Facture introuvable');
 
-    const { newRegle, isFullyPaid, statut } = computePayment(inv.montant_ttc, inv.montant_regle || 0, amount);
+    const { newRegle, isFullyPaid, statut } = computePayment(montantDu(inv), inv.montant_regle || 0, amount);
 
     // 1. Update invoice
     await factures.update(inv.id, {

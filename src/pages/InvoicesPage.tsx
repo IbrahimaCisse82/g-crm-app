@@ -24,6 +24,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { usePayment } from '@/hooks/usePayment';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
+import { errorMessage } from '@/lib/errors';
+import { montantDu, penalitesPourPays, resolveCountry } from '@/lib/fiscal';
 
 const defaultForm = {
   client_id: '',
@@ -95,7 +97,7 @@ export default function InvoicesPage() {
     setForm({
       ...defaultForm,
       conditions_paiement: entreprise.data?.conditions_paiement_defaut || '',
-      penalites_retard: entreprise.data?.penalites_retard_defaut || '',
+      penalites_retard: penalitesPourPays(entreprise.data?.penalites_retard_defaut, resolveCountry(entreprise.data)),
     });
     setArticles([{ nom: '', quantite: 1, prix_unitaire: 0 }]);
     setShowModal(true);
@@ -142,15 +144,9 @@ export default function InvoicesPage() {
     if (form.date_echeance && form.date_echeance < form.date_facture) { toast.error("La date d'échéance doit être après la date de facture"); return; }
     const validArticles = articles.filter(a => a.nom);
     if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { toast.error('Vérifiez les quantités et prix des articles'); return; }
-    // Calcul TVA par ligne
-    const ht = validArticles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0);
-    const tvaMontant = Math.round(validArticles.reduce((s, a) => {
-      const rate = a.tva_pct ?? tva;
-      return s + (a.quantite * a.prix_unitaire * rate / 100);
-    }, 0));
-    const ttc = ht + tvaMontant;
-    const retenue = Math.round(ht * retenuePct / 100);
-    const net = ttc - retenue;
+    // Calcul unique (TVA par ligne, BRS, net à payer)
+    const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
+      computeDocumentTotals(validArticles, tva, retenuePct);
     const extra = {
       retenue_source_pct: retenuePct,
       montant_retenue: retenue,
@@ -170,7 +166,7 @@ export default function InvoicesPage() {
         toast.success('Facture créée');
       }
       setShowModal(false);
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setSaving(false);
   };
 
@@ -251,13 +247,13 @@ export default function InvoicesPage() {
       await journal.removeByFactureId(deleteTarget.id);
       await factures.remove(deleteTarget.id);
       toast.success('Facture supprimée');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 
   const openPayModal = (f: typeof factures.data[0]) => {
     setPayTarget(f);
-    setPayAmount(String(f.montant_ttc - (f.montant_regle || 0)));
+    setPayAmount(String(montantDu(f) - (f.montant_regle || 0)));
     setPayMode(f.mode_paiement || 'Espèce');
   };
 
@@ -270,14 +266,14 @@ export default function InvoicesPage() {
     try {
       const result = await processPayment({ factureId: payTarget.id, amount, mode_paiement: payMode });
       toast.success(result.isFullyPaid ? 'Facture entièrement payée' : `Paiement partiel de ${fmt(amount)} enregistré`);
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setSaving(false);
     setPayTarget(null);
   };
 
   const handleExport = () => {
     exportCsv('factures', ['N°', 'Client', 'Date', 'TTC', 'Réglé', 'Reste', 'Statut', 'Paiement'],
-      dateFiltered.map(f => [f.numero, cliName(f.client_id), f.date_facture, String(f.montant_ttc), String(f.montant_regle), String(f.montant_ttc - f.montant_regle), f.statut, f.mode_paiement || '']));
+      dateFiltered.map(f => [f.numero, cliName(f.client_id), f.date_facture, String(f.montant_ttc), String(f.montant_regle), String(montantDu(f) - f.montant_regle), f.statut, f.mode_paiement || '']));
     toast.success('Export CSV téléchargé');
   };
 
@@ -320,7 +316,7 @@ export default function InvoicesPage() {
                   <div className="text-right">
                     <span className="font-bold text-sm text-foreground">{fmt(f.montant_ttc)}</span>
                     {f.montant_regle > 0 && f.statut !== 'Payée' && (
-                      <div className="text-[9px] text-muted-foreground">Réglé {fmt(f.montant_regle)} · Reste {fmt(f.montant_ttc - f.montant_regle)}</div>
+                      <div className="text-[9px] text-muted-foreground">Réglé {fmt(f.montant_regle)} · Reste {fmt(montantDu(f) - f.montant_regle)}</div>
                     )}
                   </div>
                 </div>
@@ -366,7 +362,7 @@ export default function InvoicesPage() {
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(f.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{fmt(f.montant_regle)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold border-b border-border">
-                      <span className={f.montant_ttc - f.montant_regle > 0 ? 'text-destructive' : 'text-success'}>{fmt(f.montant_ttc - f.montant_regle)}</span>
+                      <span className={montantDu(f) - f.montant_regle > 0 ? 'text-destructive' : 'text-success'}>{fmt(montantDu(f) - f.montant_regle)}</span>
                     </td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><PayBadge mode={f.mode_paiement || ''} /></td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(f.date_facture)}</td>
@@ -407,12 +403,18 @@ export default function InvoicesPage() {
             <div>
               <div className="bg-background border border-border rounded-lg p-3 mb-4">
                 <div className="flex justify-between text-xs mb-1"><span>Total TTC</span><span className="font-bold">{fmt(payTarget.montant_ttc)}</span></div>
+                {montantDu(payTarget) < payTarget.montant_ttc && (
+                  <>
+                    <div className="flex justify-between text-xs mb-1 text-amber-600"><span>Retenue à la source ({Number(payTarget.retenue_source_pct) || 0}%)</span><span className="font-bold">− {fmt(payTarget.montant_ttc - montantDu(payTarget))}</span></div>
+                    <div className="flex justify-between text-xs mb-1"><span>Net à payer</span><span className="font-bold">{fmt(montantDu(payTarget))}</span></div>
+                  </>
+                )}
                 <div className="flex justify-between text-xs mb-1"><span>Déjà réglé</span><span className="font-bold text-success">{fmt(payTarget.montant_regle)}</span></div>
-                <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Reste à payer</span><span className="text-destructive">{fmt(payTarget.montant_ttc - (payTarget.montant_regle || 0))}</span></div>
+                <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Reste à payer</span><span className="text-destructive">{fmt(montantDu(payTarget) - (payTarget.montant_regle || 0))}</span></div>
               </div>
               <div className="flex flex-col gap-1.5 mb-3">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Montant du paiement *</label>
-                <input type="number" min="1" max={payTarget.montant_ttc - (payTarget.montant_regle || 0)} className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={payAmount} onChange={e => setPayAmount(e.target.value)} />
+                <input type="number" min="1" max={montantDu(payTarget) - (payTarget.montant_regle || 0)} className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={payAmount} onChange={e => setPayAmount(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Mode de paiement</label>
@@ -505,7 +507,7 @@ export default function InvoicesPage() {
                     <option value="10">10%</option>
                     <option value="18">18%</option>
                   </select>
-                  <span className="text-xs font-bold text-foreground w-24 text-right">{fmt(a.quantite * a.prix_unitaire * (1 + lineRate / 100))}</span>
+                  <span className="text-xs font-bold text-foreground w-24 text-right">{fmt(a.quantite * a.prix_unitaire)} <span className="text-[9px] font-normal text-muted-foreground">HT</span></span>
                   {articles.length > 1 && <button onClick={() => removeArticleLine(i)} className="text-destructive text-xs px-1">✕</button>}
                 </div>
                 );

@@ -1,6 +1,7 @@
 // Rendu PDF A4 côté serveur (fallback quand html2canvas échoue ou dépasse 8 s côté navigateur).
 // Mise en page vectorielle avec pdf-lib : légère, sans navigateur headless.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from "npm:pdf-lib@1.17.1";
+import { resolveCountry, penalitesPourPays, montantEnLettres } from "../_shared/fiscal.ts";
 
 export interface PdfArticle { nom: string; quantite: number; prix_unitaire: number; tva_pct?: number }
 export interface PdfData {
@@ -30,7 +31,7 @@ export interface PdfData {
   motif?: string | null;
   entreprise?: {
     nom?: string; adresse?: string | null; telephone?: string | null; email?: string | null;
-    ninea?: string | null; rccm?: string | null; regime_fiscal?: string | null; devise?: string; logo_url?: string | null;
+    ninea?: string | null; rccm?: string | null; regime_fiscal?: string | null; devise?: string; logo_url?: string | null; pays?: string | null;
   } | null;
 }
 
@@ -97,6 +98,8 @@ export async function renderPdf(data: PdfData, logo?: { bytes: Uint8Array; type:
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const devise = data.entreprise?.devise || "FCFA";
   const money = (n: number) => fmtMoney(n, devise);
+  const country = resolveCountry(data.entreprise);
+  const idLabel = country.idFiscal;
 
   let page: PDFPage = doc.addPage([A4.w, A4.h]);
   let y = A4.h - M;
@@ -108,7 +111,7 @@ export async function renderPdf(data: PdfData, logo?: { bytes: Uint8Array; type:
   };
   const footer = () => {
     const e = data.entreprise || {};
-    const parts = [e.nom || "Mon Entreprise", e.adresse, e.telephone ? `Tél: ${e.telephone}` : "", e.email, e.ninea ? `NINEA: ${e.ninea}` : "", e.rccm ? `RCCM: ${e.rccm}` : ""].filter(Boolean) as string[];
+    const parts = [e.nom || "Mon Entreprise", e.adresse, e.telephone ? `Tél: ${e.telephone}` : "", e.email, e.ninea ? `${idLabel}: ${e.ninea}` : "", e.rccm ? `RCCM: ${e.rccm}` : ""].filter(Boolean) as string[];
     const lines = wrap(parts.join(" - "), reg, 7.5, A4.w - 2 * M);
     page.drawLine({ start: { x: M, y: M + 4 + lines.length * 9 }, end: { x: A4.w - M, y: M + 4 + lines.length * 9 }, thickness: 0.5, color: LIGHT });
     lines.forEach((l, i) => text(l, A4.w / 2 - reg.widthOfTextAtSize(l, 7.5) / 2, M - 2 + (lines.length - 1 - i) * 9, { size: 7.5, color: GREY }));
@@ -134,7 +137,7 @@ export async function renderPdf(data: PdfData, logo?: { bytes: Uint8Array; type:
   const e = data.entreprise || {};
   text(e.nom || "Mon Entreprise", M, leftY - 12, { size: 13, font: bold, color: PRIMARY });
   leftY -= 26;
-  for (const l of [e.adresse, e.telephone ? `Tél: ${e.telephone}` : "", e.email, e.ninea ? `NINEA : ${e.ninea}` : "", e.rccm ? `RCCM : ${e.rccm}` : ""].filter(Boolean) as string[]) {
+  for (const l of [e.adresse, e.telephone ? `Tél: ${e.telephone}` : "", e.email, e.ninea ? `${idLabel} : ${e.ninea}` : "", e.rccm ? `RCCM : ${e.rccm}` : "", e.regime_fiscal ? `Régime fiscal : ${e.regime_fiscal}` : ""].filter(Boolean) as string[]) {
     for (const w of wrap(l, reg, 8.5, 250)) { text(w, M, leftY, { size: 8.5, color: GREY }); leftY -= 11; }
   }
 
@@ -155,7 +158,7 @@ export async function renderPdf(data: PdfData, logo?: { bytes: Uint8Array; type:
 
   // ── Bloc client
   const c = data.clientDetails || {};
-  const clientLines = [c.adresse, c.telephone ? `Tél: ${c.telephone}` : "", c.email, c.ninea ? `NINEA : ${c.ninea}` : ""].filter(Boolean) as string[];
+  const clientLines = [c.adresse, c.telephone ? `Tél: ${c.telephone}` : "", c.email, c.ninea ? `${idLabel} : ${c.ninea}` : ""].filter(Boolean) as string[];
   const boxH = 34 + clientLines.length * 11;
   page.drawRectangle({ x: M, y: y - boxH, width: 260, height: boxH, color: rgb(0.97, 0.97, 0.99), borderColor: LIGHT, borderWidth: 0.8 });
   text("CLIENT", M + 10, y - 13, { size: 7.5, font: bold, color: GREY });
@@ -254,6 +257,16 @@ export async function renderPdf(data: PdfData, logo?: { bytes: Uint8Array; type:
     }
   }
 
+  {
+    const final = retenuePct > 0 ? net : data.montant_ttc;
+    const lead = { facture: "Arrêtée la présente facture", devis: "Arrêté le présent devis", recu: "Arrêté le présent reçu", avoir: "Arrêté le présent avoir" }[data.type];
+    const words = montantEnLettres(final, devise);
+    const sentence = `${lead} à la somme de : ${words.charAt(0).toUpperCase()}${words.slice(1)}${retenuePct > 0 && data.type === "facture" ? " (net à payer)" : ""}.`;
+    y -= 4;
+    for (const l of wrap(sentence, reg, 9, A4.w - 2 * M)) { ensure(13); text(l, M, y, { size: 9 }); y -= 12; }
+    y -= 4;
+  }
+
   if (data.notes) {
     y -= 6;
     for (const l of wrap(`Notes : ${data.notes}`, reg, 9, A4.w - 2 * M)) { ensure(13); text(l, M, y, { size: 9, color: GREY }); y -= 12; }
@@ -262,9 +275,10 @@ export async function renderPdf(data: PdfData, logo?: { bytes: Uint8Array; type:
   if (data.type === "facture") {
     const legal: string[] = [];
     if (data.conditions_paiement) legal.push(`Conditions de paiement : ${data.conditions_paiement}`);
-    if (data.penalites_retard) legal.push(`Pénalités de retard : ${data.penalites_retard}`);
-    if (retenuePct > 0) legal.push(`Retenue à la source : conformément au Code Général des Impôts du Sénégal, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.`);
-    if (data.entreprise?.regime_fiscal === "Exonéré") legal.push("TVA non applicable - article 293 B du CGI.");
+    const pen = penalitesPourPays(data.penalites_retard, country);
+    if (pen) legal.push(`Pénalités de retard : ${pen}`);
+    if (retenuePct > 0) legal.push(`Retenue à la source : conformément au ${country.codeImpots}, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.`);
+    if (data.entreprise?.regime_fiscal === "Exonéré") legal.push("TVA non applicable - entreprise non assujettie à la TVA.");
     if (legal.length) {
       y -= 10;
       for (const p of legal) for (const l of wrap(p, reg, 8, A4.w - 2 * M)) { ensure(11); text(l, M, y, { size: 8, color: GREY }); y -= 10; }

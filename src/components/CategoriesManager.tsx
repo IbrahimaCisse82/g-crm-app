@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { toast } from 'sonner';
 import { useProGate } from '@/hooks/useProGate';
+import { errorMessage } from '@/lib/errors';
 
 interface Props {
   open: boolean;
@@ -37,7 +38,7 @@ export function CategoriesManager({ open, onOpenChange }: Props) {
       await categories.add({ nom: name, type: tab });
       setNewName('');
       toast.success('Catégorie ajoutée');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const handleUpdate = async (id: string) => {
@@ -47,7 +48,7 @@ export function CategoriesManager({ open, onOpenChange }: Props) {
       await categories.update(id, { nom: name });
       setEditingId(null);
       toast.success('Catégorie modifiée');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
   const handleDelete = async () => {
@@ -55,7 +56,7 @@ export function CategoriesManager({ open, onOpenChange }: Props) {
     try {
       await categories.remove(deleteTarget.id);
       toast.success('Catégorie supprimée');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Erreur'); }
+    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     setDeleteTarget(null);
   };
 

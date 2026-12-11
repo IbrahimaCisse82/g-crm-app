@@ -14,6 +14,7 @@ import { useProGate } from '@/hooks/useProGate';
 import { formatDate } from '@/lib/formatDate';
 import { PAYMENT_MODES } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errors';
 
 const defaultForm = {
   client_id: '',
@@ -67,7 +68,7 @@ export default function RecusPage() {
       toast.success('Reçu créé');
       setShowModal(false);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     }
     setSaving(false);
   };
@@ -78,7 +79,7 @@ export default function RecusPage() {
       await recus.remove(deleteTarget.id);
       toast.success('Reçu supprimé');
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Erreur');
+      toast.error(errorMessage(e, 'Erreur'));
     }
     setDeleteTarget(null);
   };
