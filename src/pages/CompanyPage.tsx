@@ -3,7 +3,10 @@ import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Upload, X } from 'lucide-react';
+import { Upload, X, Trash2 } from 'lucide-react';
+import { useProfile } from '@/hooks/useSupabaseData';
+import { formatDate } from '@/lib/formatDate';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 export default function CompanyPage() {
   const { entreprise } = useApp();
@@ -253,6 +256,7 @@ export default function CompanyPage() {
           </div>
         </div>
       </div>
+      <AccountDeletionCard />
     </div>
   );
 }
@@ -274,3 +278,44 @@ const Field = forwardRef<HTMLInputElement, { label: string; value: string; onCha
   }
 );
 Field.displayName = 'Field';
+
+function AccountDeletionCard() {
+  const profile = useProfile();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const requested = (profile.data as { deletion_requested_at?: string | null } | undefined)?.deletion_requested_at;
+  const endDate = requested ? new Date(new Date(requested).getTime() + 30 * 86400000).toISOString() : null;
+
+  const run = async (fn: 'request_account_deletion' | 'cancel_account_deletion') => {
+    setBusy(true);
+    const { error } = await supabase.rpc(fn);
+    setBusy(false);
+    if (error) { toast.error("L'opération a échoué. Réessayez."); return; }
+    toast.success(fn === 'request_account_deletion' ? 'Suppression programmée dans 30 jours' : 'Suppression annulée');
+    profile.update({});
+  };
+
+  return (
+    <div className="lg:col-span-2 bg-card border border-destructive/40 rounded-xl overflow-hidden shadow-card">
+      <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+        <Trash2 className="w-4 h-4 text-destructive" />
+        <h3 className="font-extrabold text-sm text-foreground">Supprimer mon compte</h3>
+      </div>
+      <div className="p-5 text-sm text-muted-foreground space-y-3">
+        {requested ? (
+          <>
+            <p className="text-destructive font-semibold">Suppression prévue le {formatDate(endDate!)}.</p>
+            <p>Vous pouvez encore changer d'avis jusqu'à cette date.</p>
+            <button disabled={busy} onClick={() => run('cancel_account_deletion')} className="py-2 px-4 rounded-lg text-xs font-bold border border-border hover:bg-muted disabled:opacity-60">Annuler la suppression</button>
+          </>
+        ) : (
+          <>
+            <p>Vous aurez 30 jours pour changer d'avis. Ensuite, vos informations personnelles seront effacées. Vos factures, reçus et avoirs restent conservés 10 ans, comme l'exige la loi fiscale.</p>
+            <button disabled={busy} onClick={() => setConfirm(true)} className="py-2 px-4 rounded-lg text-xs font-bold bg-destructive text-destructive-foreground disabled:opacity-60">Demander la suppression</button>
+          </>
+        )}
+      </div>
+      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Supprimer votre compte ?" description="La suppression aura lieu dans 30 jours. Vous pourrez l'annuler d'ici là." onConfirm={() => { setConfirm(false); run('request_account_deletion'); }} />
+    </div>
+  );
+}
