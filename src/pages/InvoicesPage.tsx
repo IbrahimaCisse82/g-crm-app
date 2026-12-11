@@ -18,6 +18,7 @@ import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
 import type { ArticleLine } from '@/types';
 import { PAYMENT_MODES } from '@/types';
+import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { usePayment } from '@/hooks/usePayment';
@@ -76,17 +77,8 @@ export default function InvoicesPage() {
 
   const tva = entreprise.data?.tva ?? 18;
   // Calcul TVA par ligne (respecte le taux spécifique défini sur chaque article)
-  const lineCalc = articles.map(a => {
-    const baseHT = (a.quantite || 0) * (a.prix_unitaire || 0);
-    const rate = a.tva_pct ?? tva;
-    return { baseHT, rate, tva: baseHT * rate / 100 };
-  });
-  const totalHT = lineCalc.reduce((s, l) => s + l.baseHT, 0);
-  const totalTVA = Math.round(lineCalc.reduce((s, l) => s + l.tva, 0));
-  const totalTTC = totalHT + totalTVA;
   const retenuePct = Number(form.retenue_source_pct) || 0;
-  const montantRetenue = Math.round(totalHT * retenuePct / 100);
-  const netAPayer = totalTTC - montantRetenue;
+  const { totalHT, totalTVA, totalTTC, montantRetenue, netAPayer } = computeDocumentTotals(articles, tva, retenuePct);
 
   const openNew = useCallback(() => {
     // Free plan: limit invoices per month

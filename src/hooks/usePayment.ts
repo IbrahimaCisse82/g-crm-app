@@ -1,5 +1,5 @@
 import { useApp } from '@/context/AppContext';
-import { toast } from 'sonner';
+import { computePayment } from '@/lib/invoiceCalc';
 
 interface PaymentParams {
   factureId: string;
@@ -15,17 +15,12 @@ export function usePayment() {
     const inv = factures.data.find(f => f.id === factureId);
     if (!inv) throw new Error('Facture introuvable');
 
-    const reste = inv.montant_ttc - (inv.montant_regle || 0);
-    if (!amount || amount <= 0) throw new Error('Montant invalide');
-    if (amount > reste) throw new Error(`Le montant ne peut pas dépasser le reste dû`);
-
-    const newRegle = (inv.montant_regle || 0) + amount;
-    const isFullyPaid = newRegle >= inv.montant_ttc;
+    const { newRegle, isFullyPaid, statut } = computePayment(inv.montant_ttc, inv.montant_regle || 0, amount);
 
     // 1. Update invoice
     await factures.update(inv.id, {
       montant_regle: newRegle,
-      statut: isFullyPaid ? 'Payée' : 'Partielle',
+      statut,
       mode_paiement,
     });
 

@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { generatePdfBlob, type PdfData } from './generatePdf';
+import { generatePdfBlob, generatePdfBlobServer, pdfFileName, type PdfData } from './generatePdf';
 
 interface ShareDocData {
   type: 'facture' | 'devis';
@@ -23,11 +23,16 @@ export async function shareDocument(data: ShareDocData) {
   let files: File[] | undefined;
   if (data.pdfData) {
     try {
-      const pdfBlob = await generatePdfBlob(data.pdfData);
-      const fileName = `${label}_${data.numero.replace(/[/\\]/g, '-')}.pdf`;
-      files = [new File([pdfBlob], fileName, { type: 'application/pdf' })];
+      let pdfBlob: Blob;
+      try {
+        pdfBlob = await generatePdfBlob(data.pdfData);
+      } catch {
+        // Rendu navigateur en échec ou > 8 s : on bascule sur le serveur
+        pdfBlob = await generatePdfBlobServer(data.pdfData);
+      }
+      files = [new File([pdfBlob], pdfFileName(data.pdfData), { type: 'application/pdf' })];
     } catch {
-      // If PDF generation fails, continue without attachment
+      // Si aucune génération n'aboutit, on partage le texte seul
       console.warn('PDF generation failed, sharing text only');
     }
   }

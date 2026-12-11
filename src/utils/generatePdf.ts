@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatDate } from '@/lib/formatDate';
+import { toast } from 'sonner';
 
 interface PdfArticle {
   nom: string;
@@ -282,13 +283,24 @@ export function generatePdfHtml(data: PdfData): string {
   return html;
 }
 
-/**
- * Generate a real PDF blob from PdfData using html2canvas + jsPDF
- */
-export async function generatePdfBlob(data: PdfData): Promise<Blob> {
+/** Délai au-delà duquel le rendu navigateur est jugé en échec (cahier des charges §3.10). */
+export const CLIENT_PDF_TIMEOUT_MS = 8000;
+
+export class PdfTimeoutError extends Error {
+  constructor() { super('Génération PDF trop longue'); this.name = 'PdfTimeoutError'; }
+}
+
+/** Rejette si la promesse ne se résout pas dans le délai imparti. */
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new PdfTimeoutError()), ms);
+    p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+  });
+}
+
+async function renderClientPdf(data: PdfData, iframe: HTMLIFrameElement): Promise<Blob> {
   const html = generatePdfHtml(data);
 
-  const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
   iframe.style.left = '-9999px';
   iframe.style.top = '0';
@@ -297,73 +309,140 @@ export async function generatePdfBlob(data: PdfData): Promise<Blob> {
   iframe.style.border = 'none';
   document.body.appendChild(iframe);
 
-  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-  if (!iframeDoc) throw new Error('Cannot create iframe');
+  try {
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!iframeDoc) throw new Error('Cannot create iframe');
 
-  iframeDoc.open();
-  iframeDoc.write(html);
-  iframeDoc.close();
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
 
-  await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 500));
 
-  const body = iframeDoc.body;
+    const canvas = await html2canvas(iframeDoc.body, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      width: 794,
+      windowWidth: 794,
+      backgroundColor: '#ffffff',
+    });
 
-  const canvas = await html2canvas(body, {
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    width: 794,
-    windowWidth: 794,
-    backgroundColor: '#ffffff',
-  });
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = 210;
+    const pdfHeight = 297;
+    const imgWidth = pdfWidth;
+    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
-  document.body.removeChild(iframe);
-
-  const imgData = canvas.toDataURL('image/jpeg', 0.95);
-  const pdf = new jsPDF('p', 'mm', 'a4');
-  const pdfWidth = 210;
-  const pdfHeight = 297;
-
-  const imgWidth = pdfWidth;
-  const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-
-  if (imgHeight <= pdfHeight) {
-    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
-  } else {
-    let position = 0;
-    let remaining = imgHeight;
-    while (remaining > 0) {
-      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-      remaining -= pdfHeight;
-      position -= pdfHeight;
-      if (remaining > 0) pdf.addPage();
+    if (imgHeight <= pdfHeight) {
+      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
+    } else {
+      let position = 0;
+      let remaining = imgHeight;
+      while (remaining > 0) {
+        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+        remaining -= pdfHeight;
+        position -= pdfHeight;
+        if (remaining > 0) pdf.addPage();
+      }
     }
-  }
 
-  return pdf.output('blob');
+    return pdf.output('blob');
+  } finally {
+    if (iframe.parentNode) document.body.removeChild(iframe);
+  }
 }
 
-export async function downloadPdf(data: PdfData) {
+/**
+ * Génère un PDF dans le navigateur (html2canvas + jsPDF).
+ * Échoue avec PdfTimeoutError au-delà de `timeoutMs` (8 s par défaut).
+ */
+export async function generatePdfBlob(data: PdfData, timeoutMs = CLIENT_PDF_TIMEOUT_MS): Promise<Blob> {
+  const iframe = document.createElement('iframe');
   try {
-    const blob = await generatePdfBlob(data);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const labelMap = { facture: 'Facture', devis: 'Devis', recu: 'Recu', avoir: 'Avoir' } as const;
-    const label = labelMap[data.type];
-    a.href = url;
-    a.download = `${label}_${data.numero.replace(/[/\\]/g, '-')}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  } catch {
-    const html = generatePdfHtml(data);
-    const blob = new Blob([html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const win = window.open(url, '_blank');
-    if (win) {
-      win.onload = () => setTimeout(() => win.print(), 300);
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return await withTimeout(renderClientPdf(data, iframe), timeoutMs);
+  } finally {
+    // Retire l'iframe même si le rendu reste bloqué au-delà du délai
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+  }
+}
+
+/** Génère le PDF côté serveur via l'Edge Function `generate-pdf-server`. */
+export async function generatePdfBlobServer(data: PdfData): Promise<Blob> {
+  const { supabase } = await import('@/integrations/supabase/client');
+  const { data: blob, error } = await supabase.functions.invoke('generate-pdf-server', { body: data });
+  if (error) {
+    let message = 'Génération serveur impossible';
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const body = ctx ? await ctx.json() : null;
+      if (body?.error) message = body.error;
+    } catch { /* corps non JSON */ }
+    throw new Error(message);
+  }
+  if (!(blob instanceof Blob)) throw new Error('Réponse serveur invalide');
+  return blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+}
+
+export function pdfFileName(data: PdfData) {
+  const labelMap = { facture: 'Facture', devis: 'Devis', recu: 'Recu', avoir: 'Avoir' } as const;
+  return `${labelMap[data.type]}_${data.numero.replace(/[/\\]/g, '-')}.pdf`;
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Ouvre la version HTML pour impression navigateur (dernier recours). */
+export function printPdfHtml(data: PdfData) {
+  const blob = new Blob([generatePdfHtml(data)], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url, '_blank');
+  if (win) win.onload = () => setTimeout(() => win.print(), 300);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Téléchargement via le serveur, avec notifications. */
+export async function downloadPdfServer(data: PdfData): Promise<boolean> {
+  const id = toast.loading('Génération du PDF côté serveur…');
+  try {
+    saveBlob(await generatePdfBlobServer(data), pdfFileName(data));
+    toast.success('PDF généré côté serveur', { id });
+    return true;
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : 'Génération serveur impossible', {
+      id,
+      action: { label: 'Imprimer', onClick: () => printPdfHtml(data) },
+    });
+    return false;
+  }
+}
+
+/**
+ * Télécharge le PDF. Rendu navigateur d'abord ; en cas d'échec ou au-delà de 8 s,
+ * propose « Générer côté serveur » (ou l'impression HTML en dernier recours).
+ * Retourne 'client' si le PDF a été produit dans le navigateur, sinon 'fallback'.
+ */
+export async function downloadPdf(data: PdfData): Promise<'client' | 'fallback'> {
+  try {
+    saveBlob(await generatePdfBlob(data), pdfFileName(data));
+    return 'client';
+  } catch (e) {
+    const timeout = e instanceof PdfTimeoutError;
+    toast.error(timeout ? 'La génération du PDF prend trop de temps' : 'La génération du PDF a échoué dans le navigateur', {
+      description: 'Vous pouvez le générer côté serveur.',
+      duration: 15000,
+      action: { label: 'Générer côté serveur', onClick: () => { void downloadPdfServer(data); } },
+      cancel: { label: 'Imprimer', onClick: () => printPdfHtml(data) },
+    });
+    return 'fallback';
   }
 }
