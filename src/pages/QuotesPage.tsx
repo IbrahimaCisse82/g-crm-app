@@ -15,6 +15,7 @@ import { downloadPdf } from '@/utils/generatePdf';
 import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
 import type { ArticleLine } from '@/types';
+import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -57,9 +58,7 @@ export default function QuotesPage() {
   const pagination = usePagination(sorted);
 
   const tva = entreprise.data?.tva ?? 18;
-  const totalHT = articles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0);
-  const totalTVA = Math.round(totalHT * tva / 100);
-  const totalTTC = totalHT + totalTVA;
+  const { totalHT, totalTVA, totalTTC } = computeDocumentTotals(articles, tva);
 
   const openNew = useCallback(() => {
     const now = new Date();

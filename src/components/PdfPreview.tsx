@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, Maximize2, Printer, Download, X } from 'lucide-react';
+import { Minus, Plus, Maximize2, Printer, Download, X, Server } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { generatePdfHtml, downloadPdf, type PdfData } from '@/utils/generatePdf';
+import { generatePdfHtml, downloadPdf, downloadPdfServer, type PdfData } from '@/utils/generatePdf';
 import { toast } from 'sonner';
 
 interface PdfPreviewProps {
@@ -60,6 +60,7 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
   const [zoom, setZoom] = useState<number | null>(null); // null = ajusté à la page
   const [fullscreen, setFullscreen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [serverFallback, setServerFallback] = useState(false);
   const [debounced, setDebounced] = useState(data);
 
   useEffect(() => {
@@ -94,8 +95,14 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
 
   const handleDownload = useCallback(async () => {
     setBusy(true);
-    try { await downloadPdf(data); }
+    try { setServerFallback((await downloadPdf(data)) === 'fallback'); }
     catch { toast.error('Téléchargement impossible'); }
+    setBusy(false);
+  }, [data]);
+
+  const handleServerDownload = useCallback(async () => {
+    setBusy(true);
+    if (await downloadPdfServer(data)) setServerFallback(false);
     setBusy(false);
   }, [data]);
 
@@ -126,6 +133,14 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
           <Download className="h-3.5 w-3.5" /> {busy ? '...' : 'PDF'}
         </button>
       </div>
+      {serverFallback && (
+        <div className="w-full flex items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-2.5 py-1.5 text-[11px]">
+          <span className="text-amber-800 dark:text-amber-300">Le PDF n'a pas pu être généré dans le navigateur.</span>
+          <button type="button" onClick={handleServerDownload} disabled={busy} className="flex items-center gap-1 rounded-md border border-amber-400 bg-background px-2 py-1 font-bold text-amber-800 dark:text-amber-300 hover:border-primary hover:text-primary disabled:opacity-60 transition-all">
+            <Server className="h-3.5 w-3.5" /> Générer côté serveur
+          </button>
+        </div>
+      )}
     </div>
   );
 

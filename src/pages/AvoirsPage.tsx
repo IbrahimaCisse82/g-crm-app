@@ -13,6 +13,7 @@ import { downloadPdf } from '@/utils/generatePdf';
 import { useProGate } from '@/hooks/useProGate';
 import { formatDate } from '@/lib/formatDate';
 import type { ArticleLine } from '@/types';
+import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
@@ -34,9 +35,7 @@ export default function AvoirsPage() {
   const [saving, setSaving] = useState(false);
 
   const tva = entreprise.data?.tva ?? 18;
-  const totalHT = articles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0);
-  const totalTVA = Math.round(totalHT * tva / 100);
-  const totalTTC = totalHT + totalTVA;
+  const { totalHT, totalTVA, totalTTC } = computeDocumentTotals(articles, tva);
 
   let pre = avoirs.data;
   if (search) {
@@ -57,7 +56,8 @@ export default function AvoirsPage() {
     if (f) {
       const arts = Array.isArray(f.articles) ? (f.articles as unknown as ArticleLine[]).map(a => ({
         nom: a.nom || '', quantite: a.quantite || 1, prix_unitaire: a.prix_unitaire || 0,
-      })) : [{ nom: '', quantite: 1, prix_unitaire: 0 }];
+        tva_pct: typeof a.tva_pct === 'number' ? a.tva_pct : undefined,
+      })) :[{ nom: '', quantite: 1, prix_unitaire: 0 }];
       setArticles(arts);
     }
     setForm({ ...form, facture_id: id });
