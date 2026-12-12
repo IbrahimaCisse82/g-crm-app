@@ -23,7 +23,7 @@ describe('montant en lettres', () => {
 
 describe('pays de l\'entreprise', () => {
   it('déduit le Burkina Faso de l\'adresse (même mal orthographiée)', () => {
-    expect(resolveCountry({ adresse: 'Ouagadougo,Burkina Faso' }).idFiscal).toBe('IFU');
+    expect(resolveCountry({ adresse: 'Ouagadougo,Burkina Faso' }).idFiscal).toBe('IFU/NINEA');
   });
   it('colonne pays prioritaire', () => {
     expect(resolveCountry({ pays: 'CI', adresse: 'Dakar' }).code).toBe('CI');
