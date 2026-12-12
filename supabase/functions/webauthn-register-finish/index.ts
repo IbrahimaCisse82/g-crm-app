@@ -72,10 +72,15 @@ Deno.serve(async (req) => {
       return json({ error: "Vérification échouée" }, 400);
     }
 
-    const { credential } = verification.registrationInfo as any;
-    const credentialId: string = credential.id;
-    const publicKey: Uint8Array = credential.publicKey;
-    const counter: number = credential.counter ?? 0;
+    // @simplewebauthn/server v10 renvoie credentialID / credentialPublicKey / counter ;
+    // v11+ les regroupe dans « credential ». On accepte les deux formes : le code précédent
+    // lisait credential.id avec la v10 importée → TypeError → erreur 500 à l'activation.
+    // deno-lint-ignore no-explicit-any
+    const info = verification.registrationInfo as any;
+    const credentialId: string = info.credential?.id ?? info.credentialID;
+    const publicKey: Uint8Array = info.credential?.publicKey ?? info.credentialPublicKey;
+    const counter: number = info.credential?.counter ?? info.counter ?? 0;
+    if (!credentialId || !publicKey) return json({ error: "Réponse d'enregistrement incomplète" }, 400);
     const transports = (response.response?.transports ?? []).join(",") || null;
 
     const publicKeyB64 = btoa(String.fromCharCode(...publicKey));

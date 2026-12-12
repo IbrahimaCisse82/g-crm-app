@@ -75,13 +75,21 @@ Deno.serve(async (req) => {
       expectedChallenge: chal.challenge,
       expectedOrigin: origin,
       expectedRPID: rpId,
+      // v10 attend « authenticator », v11+ « credential » : on fournit les deux
+      authenticator: {
+        credentialID: cred.credential_id,
+        credentialPublicKey: publicKey,
+        counter: Number(cred.counter),
+        transports: cred.transports ? cred.transports.split(",") : undefined,
+      },
       credential: {
         id: cred.credential_id,
         publicKey,
         counter: Number(cred.counter),
       },
       requireUserVerification: true,
-    });
+    // deno-lint-ignore no-explicit-any
+    } as any);
 
     if (!verification.verified) return json({ error: "Vérification échouée" }, 401);
 
