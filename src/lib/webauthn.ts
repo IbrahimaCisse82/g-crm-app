@@ -28,6 +28,15 @@ async function invoke<T = any>(fn: string, body: any): Promise<T> {
   return data as T;
 }
 
+/** « Chrome sur Windows », « Safari sur iPhone »… plutôt que l'agent utilisateur brut */
+export function friendlyDeviceLabel(ua: string = navigator.userAgent): string {
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'appareil';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Electron\//.test(ua) ? 'Application de bureau'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Navigateur';
+  return `${br} sur ${os}`;
+}
+
 export async function registerBiometric(deviceLabel?: string): Promise<void> {
   const { options } = await invoke<{ options: any }>('webauthn-register-begin', { rpId });
   const attResp = await startRegistration(options);
@@ -35,7 +44,7 @@ export async function registerBiometric(deviceLabel?: string): Promise<void> {
     response: attResp,
     rpId,
     origin,
-    device_label: deviceLabel ?? navigator.userAgent.slice(0, 80),
+    device_label: deviceLabel ?? friendlyDeviceLabel(),
   });
 }
 
