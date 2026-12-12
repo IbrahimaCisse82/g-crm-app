@@ -53,7 +53,8 @@ export default function RecusPage() {
     }
     setSaving(true);
     try {
-      const numero = await recus.nextNumero();
+      // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
+        const numero = '';
       await recus.add({
         numero,
         client_id: form.client_id,
