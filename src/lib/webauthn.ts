@@ -4,9 +4,26 @@ import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 const rpId = window.location.hostname;
 const origin = window.location.origin;
 
+const MESSAGES: Record<string, string> = {
+  'Origine non autorisée': "Cette adresse de l'application n'est pas autorisée pour la biométrie. L'administrateur doit l'ajouter à WEBAUTHN_ALLOWED_ORIGINS.",
+  'Challenge expiré ou introuvable': 'La demande a expiré. Réessayez.',
+  'Vérification échouée': "La vérification de l'empreinte a échoué. Réessayez.",
+  Unauthorized: 'Votre session a expiré. Reconnectez-vous.',
+};
+
 async function invoke<T = any>(fn: string, body: any): Promise<T> {
   const { data, error } = await supabase.functions.invoke(fn, { body });
-  if (error) throw error;
+  if (error) {
+    // Supabase ne donne que « Edge Function returned a non-2xx status code » : on lit la vraie raison
+    let reason = '';
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const parsed = ctx ? await ctx.clone().json() : null;
+      reason = parsed?.error || '';
+    } catch { /* corps non JSON */ }
+    if (reason) throw new Error(MESSAGES[reason] || reason);
+    throw error;
+  }
   if ((data as any)?.error) throw new Error((data as any).error);
   return data as T;
 }

@@ -73,14 +73,30 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
     }
   };
 
+  // Activer la biométrie depuis l'écran verrouillé exige le mot de passe : sinon n'importe qui
+  // devant l'appareil pourrait enregistrer sa propre empreinte puis déverrouiller la session.
   const handleRegister = async () => {
+    if (!password.trim() || !user?.email) {
+      toast.error("Saisissez d'abord votre mot de passe pour activer la biométrie");
+      return;
+    }
     setRegistering(true);
     try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { error: pwdError } = await supabase.auth.signInWithPassword({ email: user.email, password });
+      if (pwdError) {
+        toast.error('Mot de passe incorrect');
+        return;
+      }
       await registerBiometric();
       setHasCredential(true);
+      setPassword('');
       toast.success('Empreinte enregistrée — vous pouvez désormais déverrouiller sans mot de passe');
-    } catch (err: any) {
-      toast.error(err?.message || "Impossible d'enregistrer l'empreinte");
+      onUnlock();
+    } catch (err: unknown) {
+      const e = err as { name?: string; message?: string };
+      if (e?.name === 'NotAllowedError') toast.error('Enregistrement annulé');
+      else toast.error(e?.message || "Impossible d'enregistrer l'empreinte");
     } finally {
       setRegistering(false);
     }
@@ -153,7 +169,7 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
             className="gap-2"
           >
             <ShieldCheck className="w-4 h-4" />
-            {registering ? 'Configuration…' : 'Activer la biométrie'}
+            {registering ? 'Configuration…' : 'Activer la biométrie (mot de passe requis)'}
           </Button>
         )}
 
