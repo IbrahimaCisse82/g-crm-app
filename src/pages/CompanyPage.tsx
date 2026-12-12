@@ -7,6 +7,7 @@ import { Upload, X, Trash2 } from 'lucide-react';
 import { useProfile } from '@/hooks/useSupabaseData';
 import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import BiometricSettingsCard from '@/components/BiometricSettingsCard';
 import { errorMessage } from '@/lib/errors';
 import { COUNTRIES, resolveCountry, penalitesPourPays, type CountryCode } from '@/lib/fiscal';
 
@@ -276,6 +277,7 @@ export default function CompanyPage() {
           </div>
         </div>
       </div>
+      <BiometricSettingsCard />
       <AccountDeletionCard />
     </div>
   );
