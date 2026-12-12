@@ -71,3 +71,13 @@ Yes, you can!
 To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+
+## Installer G-CRM sur téléphone et ordinateur
+
+G-CRM est une application web installable (PWA) :
+
+- **Android (Chrome)** : ouvrir l'application, puis « Installer » dans le bandeau ou le menu ⋮ → « Installer l'application ».
+- **iPhone (Safari)** : bouton Partager → « Sur l'écran d'accueil ».
+- **Windows / Mac (Chrome ou Edge)** : icône d'installation dans la barre d'adresse → « Installer ». G-CRM s'ouvre alors dans sa propre fenêtre.
+
+Raccourcis (appui long sur l'icône ou clic droit) : Factures, Devis, Clients.
