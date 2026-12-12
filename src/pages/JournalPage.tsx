@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
-import { Trash2, Download, Save, BookOpen, ArrowDownCircle, ArrowUpCircle, Scale, Plus, Loader2, Tags } from 'lucide-react';
+import { Trash2, Download, Save, BookOpen, ArrowDownCircle, ArrowUpCircle, Scale, Plus, Loader2, Tags, Lock } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PaginationControls } from '@/components/PaginationControls';
 import { DateFilter } from '@/components/DateFilter';
@@ -139,24 +139,24 @@ export default function JournalPage() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2 lg:gap-3 mb-4">
-        <div className="bg-card border border-border rounded-xl p-2.5 lg:p-4 relative overflow-hidden shadow-card">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:gap-3 [&>*]:min-w-0 mb-4">
+        <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-secondary" />
-          <div className="text-lg lg:text-2xl mb-1 lg:mb-2 text-success"><ArrowDownCircle className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className="font-black text-xs lg:text-lg text-success truncate">{fmt(totR)}</div>
-          <div className="text-[9px] lg:text-[11px] text-muted-foreground">Recettes</div>
+          <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-success"><ArrowDownCircle className="h-6 w-6 lg:h-7 lg:w-7" /></div>
+          <div className="font-black text-base sm:text-xs lg:text-lg min-w-0 text-success truncate">{fmt(totR)}</div>
+          <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Recettes</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-2.5 lg:p-4 relative overflow-hidden shadow-card">
+        <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-destructive to-accent" />
-          <div className="text-lg lg:text-2xl mb-1 lg:mb-2 text-destructive"><ArrowUpCircle className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className="font-black text-xs lg:text-lg text-destructive truncate">{fmt(totD)}</div>
-          <div className="text-[9px] lg:text-[11px] text-muted-foreground">Dépenses</div>
+          <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-destructive"><ArrowUpCircle className="h-6 w-6 lg:h-7 lg:w-7" /></div>
+          <div className="font-black text-base sm:text-xs lg:text-lg min-w-0 text-destructive truncate">{fmt(totD)}</div>
+          <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Dépenses</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-2.5 lg:p-4 relative overflow-hidden shadow-card">
+        <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-success" />
-          <div className="text-lg lg:text-2xl mb-1 lg:mb-2 text-primary"><Scale className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className={`font-black text-xs lg:text-lg truncate ${bal >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(Math.abs(bal))}</div>
-          <div className="text-[9px] lg:text-[11px] text-muted-foreground">Balance</div>
+          <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-primary"><Scale className="h-6 w-6 lg:h-7 lg:w-7" /></div>
+          <div className={`font-black text-base sm:text-xs lg:text-lg min-w-0 truncate ${bal >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(Math.abs(bal))}</div>
+          <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Balance</div>
         </div>
       </div>
 
@@ -209,7 +209,11 @@ export default function JournalPage() {
                   <span className={`font-bold text-sm ${j.type === 'Recette' ? 'text-success' : 'text-destructive'}`}>
                     {j.type === 'Recette' ? '+' : '-'}{fmt(j.montant || 0)}
                   </span>
-                  <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
+                  {j.facture_id ? (
+                    <span title="Paiement lié à une facture : pour l'annuler, émettez un avoir" aria-label="Écriture liée à une facture" className="w-10 h-10 inline-flex items-center justify-center text-muted-foreground"><Lock className="h-4 w-4" /></span>
+                  ) : (
+                    <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} aria-label="Supprimer l'écriture" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Trash2 className="h-4 w-4" /></button>
+                  )}
                 </div>
               </div>
             )) : (
@@ -253,7 +257,11 @@ export default function JournalPage() {
                       {j.type === 'Recette' ? '+' : '-'}{fmt(j.montant || 0)}
                     </td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all"><Trash2 className="h-3.5 w-3.5" /></button>
+                      {j.facture_id ? (
+                        <span title="Paiement lié à une facture : pour l'annuler, émettez un avoir" className="inline-flex px-2 py-1 text-muted-foreground"><Lock className="h-3.5 w-3.5" /></span>
+                      ) : (
+                        <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} aria-label="Supprimer l'écriture" className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all"><Trash2 className="h-3.5 w-3.5" /></button>
+                      )}
                     </td>
                   </tr>
                 )) : (

@@ -146,3 +146,28 @@
   0%, 100% { box-shadow: 0 3px 10px hsla(168, 100%, 31%, 0.25); }
   50% { box-shadow: 0 3px 18px hsla(168, 100%, 31%, 0.45); }
 }
+
+/* ── Lisibilité sur téléphone (test mobile du 12/12/2026) ─────────────────────
+   Les tailles en pixels fixes (9 à 11,5 px) étaient illisibles sur un écran de téléphone.
+   On applique un minimum de 12 px et on agrandit le texte courant ; le grand écran ne change pas. */
+@media (max-width: 1023px) {
+  .text-\[9px\]    { font-size: 11px !important; }
+  .text-\[10px\],
+  .text-\[10\.5px\] { font-size: 12px !important; }
+  .text-\[11px\],
+  .text-\[11\.5px\] { font-size: 12.5px !important; }
+  .text-xs         { font-size: 13px !important; line-height: 1.15rem; }
+  .text-sm         { font-size: 14.5px !important; }
+
+  /* iOS zoome sur un champ dont le texte fait moins de 16 px : on l'évite */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea { font-size: 16px !important; min-height: 44px; }
+
+  /* Pas de défilement horizontal de la page entière */
+  html, body { overflow-x: clip; max-width: 100%; }
+}
+@media (max-width: 1023px) {
+  /* Boutons-icônes des cartes (devis, clients, avoirs, reçus…) : cible tactile d'au moins 40 px */
+  button.px-2.py-1.rounded-md { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+}

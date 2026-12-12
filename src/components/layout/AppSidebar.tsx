@@ -36,11 +36,11 @@ export default function AppSidebar() {
   return (
     <>
       <div
-        className={`fixed inset-0 z-[150] bg-foreground/40 backdrop-blur-sm transition-opacity lg:hidden ${sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-[44] bg-foreground/40 backdrop-blur-sm transition-opacity lg:hidden ${sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setSidebarOpen(false)}
       />
 
-      <aside className={`w-[252px] h-screen bg-sidebar fixed top-0 left-0 z-[200] border-r border-sidebar-border flex flex-col transition-transform duration-300 shadow-lg lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`w-[280px] lg:w-[252px] h-[100dvh] bg-sidebar fixed top-0 left-0 z-[45] border-r border-sidebar-border flex flex-col transition-transform duration-300 shadow-lg lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="h-[60px] flex items-center gap-2.5 px-4 border-b border-sidebar-border shrink-0">
           <div className="w-[34px] h-[34px] rounded-[9px] gradient-primary flex items-center justify-center font-black text-[15px] text-primary-foreground shrink-0 shadow-primary animate-[logoPulse_3s_ease-in-out_infinite]">
             G
@@ -53,12 +53,12 @@ export default function AppSidebar() {
         </div>
 
         <nav className="flex-1 px-2.5 py-2 overflow-y-auto">
-          <div className="text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-2.5 pb-1">Principal</div>
+          <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Principal</div>
           {navItems.slice(0, 5).map(item => (
             <button
               key={item.section}
               onClick={() => goTo(item.section)}
-              className={`w-full flex items-center h-[38px] px-2 rounded-lg text-[13px] font-medium mb-px transition-all relative overflow-hidden group
+              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
                 ${currentSection === item.section
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
                   : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
@@ -68,7 +68,7 @@ export default function AppSidebar() {
               <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0 transition-transform group-hover:scale-110">
                 {item.icon}
               </span>
-              <span className="flex-1 text-left text-[13px]">{item.label}</span>
+              <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
               {item.section === 'clients' && clients.data.length > 0 && (
                 <span className="min-w-[18px] h-[18px] bg-primary text-primary-foreground text-[10px] font-bold rounded-full px-1.5 inline-flex items-center justify-center">{clients.data.length}</span>
               )}
@@ -79,12 +79,12 @@ export default function AppSidebar() {
           ))}
 
           <div className="h-px bg-sidebar-border my-1.5 mx-2" />
-          <div className="text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-2.5 pb-1">Trésorerie</div>
+          <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Trésorerie</div>
           {navItems.slice(5, 7).map(item => (
             <button
               key={item.section}
               onClick={() => goTo(item.section)}
-              className={`w-full flex items-center h-[38px] px-2 rounded-lg text-[13px] font-medium mb-px transition-all relative overflow-hidden group
+              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
                 ${currentSection === item.section
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
                   : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
@@ -92,17 +92,17 @@ export default function AppSidebar() {
             >
               <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
               <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0">{item.icon}</span>
-              <span className="flex-1 text-left text-[13px]">{item.label}</span>
+              <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
             </button>
           ))}
 
           <div className="h-px bg-sidebar-border my-1.5 mx-2" />
-          <div className="text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-2.5 pb-1">Administration</div>
+          <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Administration</div>
           {navItems.slice(7).map(item => (
             <button
               key={item.section}
               onClick={() => goTo(item.section)}
-              className={`w-full flex items-center h-[38px] px-2 rounded-lg text-[13px] font-medium mb-px transition-all relative overflow-hidden group
+              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
                 ${currentSection === item.section
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
                   : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
@@ -110,14 +110,14 @@ export default function AppSidebar() {
             >
               <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
               <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0">{item.icon}</span>
-              <span className="flex-1 text-left text-[13px]">{item.label}</span>
+              <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
             </button>
           ))}
 
           {isAdmin && (
             <button
               onClick={() => goTo('admin')}
-              className={`w-full flex items-center h-[38px] px-2 rounded-lg text-[13px] font-medium mb-px transition-all relative overflow-hidden group
+              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
                 ${currentSection === 'admin'
                   ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
                   : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
@@ -125,7 +125,7 @@ export default function AppSidebar() {
             >
               <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-accent -translate-y-1/2 transition-all ${currentSection === 'admin' ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
               <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0">🛡️</span>
-              <span className="flex-1 text-left text-[13px]">Backoffice Admin</span>
+              <span className="flex-1 text-left text-[15px] lg:text-[13px]">Backoffice Admin</span>
               <span className="text-[9px] font-bold bg-accent/15 text-accent px-1.5 py-0.5 rounded">PRO</span>
             </button>
           )}

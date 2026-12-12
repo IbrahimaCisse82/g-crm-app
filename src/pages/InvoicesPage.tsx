@@ -47,7 +47,8 @@ export default function InvoicesPage() {
   const [statFilter, setStatFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const [showPreview, setShowPreview] = useState(true);
+  // Aperçu PDF ouvert par défaut sur grand écran seulement (sur téléphone il rallongeait le formulaire)
+  const [showPreview, setShowPreview] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
 
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(defaultForm);
@@ -309,24 +310,26 @@ export default function InvoicesPage() {
             pagination.items.length ? pagination.items.map(f => (
               <div key={f.id} className="px-4 py-3 border-b border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="font-bold text-xs text-foreground">{f.numero}</div>
+                  <div className="font-bold text-sm text-foreground">{f.numero}</div>
                   <StatusBadge status={f.statut} />
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-[10.5px] text-muted-foreground truncate">{cliName(f.client_id)} · {formatDate(f.date_facture)}</div>
-                  <div className="text-right">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-[10.5px] text-muted-foreground truncate min-w-0">{cliName(f.client_id)} · {formatDate(f.date_facture)}</div>
+                  <div className="text-right shrink-0">
                     <span className="font-bold text-sm text-foreground">{fmt(f.montant_ttc)}</span>
                     {f.montant_regle > 0 && f.statut !== 'Payée' && (
                       <div className="text-[9px] text-muted-foreground">Réglé {fmt(f.montant_regle)} · Reste {fmt(montantDu(f) - f.montant_regle)}</div>
                     )}
                   </div>
                 </div>
-                <div className="flex gap-1 mt-2">
-                  <button onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f)))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><FileText className="h-3.5 w-3.5" /></button>
-                  <button onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) }))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Share2 className="h-3.5 w-3.5" /></button>
-                  {f.statut !== 'Payée' && <button onClick={() => openEdit(f)} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Pencil className="h-3.5 w-3.5" /></button>}
-                  {(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') && <button onClick={() => openPayModal(f)} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><CreditCard className="h-3.5 w-3.5" /></button>}
-                  {f.statut !== 'Payée' && <button onClick={() => setDeleteTarget({ id: f.id, numero: f.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>}
+                <div className="flex items-center gap-1.5 mt-2.5">
+                  {(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') && (
+                    <button onClick={() => openPayModal(f)} className="gradient-primary text-primary-foreground h-10 px-3 rounded-lg text-sm font-bold inline-flex items-center gap-1.5"><CreditCard className="h-4 w-4" /> Encaisser</button>
+                  )}
+                  <button onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f)))} aria-label={`PDF de la facture ${f.numero}`} title="PDF" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><FileText className="h-4 w-4" /></button>
+                  <button onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) }))} aria-label={`Partager la facture ${f.numero}`} title="Partager" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Share2 className="h-4 w-4" /></button>
+                  {f.statut !== 'Payée' && <button onClick={() => openEdit(f)} aria-label={`Modifier la facture ${f.numero}`} title="Modifier" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Pencil className="h-4 w-4" /></button>}
+                  {f.statut !== 'Payée' && <button onClick={() => setDeleteTarget({ id: f.id, numero: f.numero })} aria-label={`Supprimer la facture ${f.numero}`} title="Supprimer" className="ml-auto bg-background border border-border text-destructive/80 w-10 h-10 inline-flex items-center justify-center rounded-lg"><Trash2 className="h-4 w-4" /></button>}
                 </div>
               </div>
             )) : (
@@ -438,7 +441,7 @@ export default function InvoicesPage() {
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className={`${showPreview ? 'max-w-[1120px]' : 'max-w-[640px]'} max-h-[90vh] overflow-y-auto`}>
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between gap-3 pr-6">
+            <DialogTitle className="flex flex-wrap items-center justify-between gap-2">
               <span>{editId ? 'Modifier Facture' : 'Nouvelle Facture'}</span>
               <button
                 type="button"
@@ -481,35 +484,49 @@ export default function InvoicesPage() {
             </div>
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Articles (TVA modifiable par ligne)</label>
-                <button onClick={addArticleLine} className="text-xs text-primary font-bold hover:underline">＋ Ajouter</button>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider min-w-0">Articles <span className="hidden sm:inline">(TVA modifiable par ligne)</span></label>
+                <button type="button" onClick={addArticleLine} className="text-sm lg:text-xs text-primary font-bold hover:underline shrink-0 py-2 px-1">＋ Ajouter</button>
               </div>
               {articles.map((a, i) => {
                 const lineRate = a.tva_pct ?? tva;
                 return (
-                <div key={i} className="flex gap-2 items-end mb-2 flex-wrap">
-                  <div className="flex-1 min-w-[140px]">
-                    <select className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full mb-1" value="" onChange={e => selectProduct(i, e.target.value)}>
+                <div key={i} className="mb-2 rounded-lg border border-border p-2.5 lg:border-0 lg:p-0 flex flex-col lg:flex-row gap-2 lg:items-end">
+                  <div className="lg:flex-1 min-w-0">
+                    <select aria-label="Choisir un produit" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full mb-1" value="" onChange={e => selectProduct(i, e.target.value)}>
                       <option value="">Choisir produit...</option>
                       {produits.data.map(p => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prix)})</option>)}
                     </select>
-                    <input className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
+                    <input aria-label="Désignation" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
                   </div>
-                  <input type="number" min="1" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-14" placeholder="Qté" value={a.quantite} onChange={e => updateArticle(i, 'quantite', Number(e.target.value))} />
-                  <input type="number" min="0" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-24" placeholder="Prix HT" value={a.prix_unitaire} onChange={e => updateArticle(i, 'prix_unitaire', Number(e.target.value))} />
-                  <select
-                    className="bg-background border-[1.5px] border-border rounded-lg py-2 px-1.5 text-xs text-foreground outline-none font-sans focus:border-primary w-20"
-                    title="TVA de la ligne"
-                    value={a.tva_pct ?? ''}
-                    onChange={e => updateArticle(i, 'tva_pct', e.target.value === '' ? undefined : Number(e.target.value))}
-                  >
-                    <option value="">{tva}% (déf.)</option>
-                    <option value="0">0%</option>
-                    <option value="10">10%</option>
-                    <option value="18">18%</option>
-                  </select>
-                  <span className="text-xs font-bold text-foreground w-24 text-right">{fmt(a.quantite * a.prix_unitaire)} <span className="text-[9px] font-normal text-muted-foreground">HT</span></span>
-                  {articles.length > 1 && <button onClick={() => removeArticleLine(i)} className="text-destructive text-xs px-1">✕</button>}
+                  <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_6rem] lg:flex gap-2 items-end">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[11px] text-muted-foreground lg:hidden">Qté</span>
+                      <input type="number" inputMode="numeric" min="1" aria-label="Qté" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full lg:w-14" placeholder="Qté" value={a.quantite} onChange={e => updateArticle(i, 'quantite', Number(e.target.value))} />
+                    </label>
+                    <label className="flex flex-col gap-1 min-w-0">
+                      <span className="text-[11px] text-muted-foreground lg:hidden">Prix HT</span>
+                      <input type="number" inputMode="decimal" min="0" aria-label="Prix HT" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full lg:w-24" placeholder="Prix HT" value={a.prix_unitaire} onChange={e => updateArticle(i, 'prix_unitaire', Number(e.target.value))} />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[11px] text-muted-foreground lg:hidden">TVA</span>
+                      <select
+                        className="bg-background border-[1.5px] border-border rounded-lg py-2 px-1.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full lg:w-20"
+                        aria-label="TVA de la ligne"
+                        title="TVA de la ligne"
+                        value={a.tva_pct ?? ''}
+                        onChange={e => updateArticle(i, 'tva_pct', e.target.value === '' ? undefined : Number(e.target.value))}
+                      >
+                        <option value="">{tva}% (déf.)</option>
+                        <option value="0">0%</option>
+                        <option value="10">10%</option>
+                        <option value="18">18%</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="flex items-center justify-between lg:justify-end gap-2">
+                    <span className="text-sm lg:text-xs font-bold text-foreground lg:w-24 text-right">{fmt(a.quantite * a.prix_unitaire)} <span className="text-[11px] lg:text-[9px] font-normal text-muted-foreground">HT</span></span>
+                    {articles.length > 1 && <button type="button" onClick={() => removeArticleLine(i)} aria-label="Retirer la ligne" className="text-destructive text-sm w-10 h-10 lg:w-auto lg:h-auto lg:px-1 rounded-lg border border-border lg:border-0">✕</button>}
+                  </div>
                 </div>
                 );
               })}

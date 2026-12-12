@@ -49,7 +49,7 @@ export function useFactures() {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from('factures').select('*').order('date_facture', { ascending: false }).limit(QUERY_LIMIT);
+      const { data, error } = await supabase.from('factures').select('*').order('date_facture', { ascending: false }).order('created_at', { ascending: false }).limit(QUERY_LIMIT);
       if (error) throw error;
       return data;
     },
@@ -91,7 +91,7 @@ export function useDevis() {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from('devis').select('*').order('date_devis', { ascending: false }).limit(QUERY_LIMIT);
+      const { data, error } = await supabase.from('devis').select('*').order('date_devis', { ascending: false }).order('created_at', { ascending: false }).limit(QUERY_LIMIT);
       if (error) throw error;
       return data;
     },
@@ -169,7 +169,7 @@ export function useJournal() {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from('journal').select('*').order('date_operation', { ascending: false }).limit(QUERY_LIMIT);
+      const { data, error } = await supabase.from('journal').select('*').order('date_operation', { ascending: false }).order('created_at', { ascending: false }).limit(QUERY_LIMIT);
       if (error) throw error;
       return data;
     },
@@ -306,7 +306,7 @@ export function useRecus() {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from('recus').select('*').order('date_recu', { ascending: false }).limit(QUERY_LIMIT);
+      const { data, error } = await supabase.from('recus').select('*').order('date_recu', { ascending: false }).order('created_at', { ascending: false }).limit(QUERY_LIMIT);
       if (error) throw error;
       return data;
     },
@@ -348,7 +348,7 @@ export function useAvoirs() {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from('avoirs').select('*').order('date_avoir', { ascending: false }).limit(QUERY_LIMIT);
+      const { data, error } = await supabase.from('avoirs').select('*').order('date_avoir', { ascending: false }).order('created_at', { ascending: false }).limit(QUERY_LIMIT);
       if (error) throw error;
       return data;
     },

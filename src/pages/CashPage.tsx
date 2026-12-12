@@ -1,3 +1,4 @@
+import { computeTreasury } from '@/lib/treasury';
 import { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
 import { Pencil, Trash2, Save, Banknote, Smartphone, Landmark, Wallet } from 'lucide-react';
@@ -16,31 +17,20 @@ export default function CashPage() {
   const [search, setSearch] = useState('');
   const triggerRef = useRef(createModalTrigger);
 
-  const mmModes = ['Wave', 'Orange Money', 'Yas Money'];
   const icons: Record<string, string> = { Wave: '🔵', 'Orange Money': '🟠', 'Yas Money': '🟣' };
 
-  const eIn = journal.data.filter(j => j.type === 'Recette' && (j.mode_paiement === 'Espèce' || j.compte === 'Caisse')).reduce((s, j) => s + (j.montant || 0), 0);
-  const eOut = journal.data.filter(j => j.type === 'Dépense' && (j.mode_paiement === 'Espèce' || j.compte === 'Caisse')).reduce((s, j) => s + (j.montant || 0), 0);
-  const soldeCaisse = eIn - eOut;
-
-  const bIn = journal.data.filter(j => j.type === 'Recette' && (j.mode_paiement === 'Virement' || j.mode_paiement === 'Chèque')).reduce((s, j) => s + (j.montant || 0), 0);
-  const bOut = journal.data.filter(j => j.type === 'Dépense' && (j.mode_paiement === 'Virement' || j.mode_paiement === 'Chèque')).reduce((s, j) => s + (j.montant || 0), 0);
-  const soldeBanque = bIn - bOut;
-
-  let mmTot = 0;
-  const mmCards = comptes.data.map(mm => {
-    const mIn = journal.data.filter(j => j.type === 'Recette' && mmModes.includes(j.mode_paiement || '') && j.compte?.includes(mm.numero)).reduce((s, j) => s + (j.montant || 0), 0);
-    const mOut = journal.data.filter(j => j.type === 'Dépense' && mmModes.includes(j.mode_paiement || '') && j.compte?.includes(mm.numero)).reduce((s, j) => s + (j.montant || 0), 0);
-    const sol = mm.solde + mIn - mOut;
-    mmTot += sol;
-    return { mm, sol, mIn, mOut };
-  });
+  const treasury = computeTreasury(journal.data, comptes.data);
+  const soldeCaisse = treasury.caisse.solde;
+  const soldeBanque = treasury.banque.solde;
+  const mmTot = treasury.mobileMoney;
+  const mmCards = treasury.comptes;
+  const nonRattaches = treasury.nonRattaches;
 
   const filteredMmCards = search
     ? mmCards.filter(({ mm }) => (mm.operateur + ' ' + mm.numero + ' ' + mm.titulaire).toLowerCase().includes(search.toLowerCase()))
     : mmCards;
 
-  const total = soldeCaisse + mmTot + soldeBanque;
+  const total = treasury.total;
 
   const openNew = () => {
     setEditId(null);
@@ -97,24 +87,24 @@ export default function CashPage() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2 lg:gap-3 mb-3.5">
-        <div className="bg-card border border-border rounded-xl p-2.5 lg:p-4 relative overflow-hidden shadow-card">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:gap-3 [&>*]:min-w-0 mb-3.5">
+        <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-secondary" />
-          <div className="text-lg lg:text-2xl mb-1 lg:mb-2 text-success"><Banknote className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className={`font-black text-xs lg:text-lg truncate ${soldeCaisse >= 0 ? '' : 'text-destructive'}`}>{fmt(soldeCaisse)}</div>
-          <div className="text-[9px] lg:text-[11px] text-muted-foreground">Caisse</div>
+          <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-success"><Banknote className="h-6 w-6 lg:h-7 lg:w-7" /></div>
+          <div className={`font-black text-base sm:text-xs lg:text-lg min-w-0 truncate ${soldeCaisse >= 0 ? '' : 'text-destructive'}`}>{fmt(soldeCaisse)}</div>
+          <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Caisse</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-2.5 lg:p-4 relative overflow-hidden shadow-card">
+        <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-secondary to-primary" />
-          <div className="text-lg lg:text-2xl mb-1 lg:mb-2 text-primary"><Smartphone className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className="font-black text-xs lg:text-lg truncate">{fmt(mmTot)}</div>
-          <div className="text-[9px] lg:text-[11px] text-muted-foreground">Mobile Money</div>
+          <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-primary"><Smartphone className="h-6 w-6 lg:h-7 lg:w-7" /></div>
+          <div className="font-black text-base sm:text-xs lg:text-lg min-w-0 truncate">{fmt(mmTot)}</div>
+          <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Mobile Money</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-2.5 lg:p-4 relative overflow-hidden shadow-card">
+        <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-success" />
-          <div className="text-lg lg:text-2xl mb-1 lg:mb-2 text-secondary"><Landmark className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className="font-black text-xs lg:text-lg truncate">{fmt(soldeBanque)}</div>
-          <div className="text-[9px] lg:text-[11px] text-muted-foreground">Banque</div>
+          <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-secondary"><Landmark className="h-6 w-6 lg:h-7 lg:w-7" /></div>
+          <div className="font-black text-base sm:text-xs lg:text-lg min-w-0 truncate">{fmt(soldeBanque)}</div>
+          <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Banque</div>
         </div>
       </div>
 
@@ -149,7 +139,15 @@ export default function CashPage() {
                 </div>
               </div>
             )) : (
-              <div className="text-center py-7 text-muted-foreground text-xs">Aucun compte Mobile Money</div>
+              <div className="text-center py-7 text-muted-foreground text-sm px-4">
+                Aucun compte Mobile Money
+                {nonRattaches.length > 0 && (
+                  <p className="mt-2 text-xs">
+                    Des paiements {nonRattaches.map(o => o.operateur).join(' et ')} ({fmt(nonRattaches.reduce((t, o) => t + o.sol, 0))}) sont comptés dans la trésorerie.
+                    Ajoutez le compte pour suivre son solde séparément.
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -178,6 +176,13 @@ export default function CashPage() {
                     <td className="px-3.5 py-3 text-sm font-bold border-b border-border"><span className="flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {mm.operateur}</span></td>
                     <td className="px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border">Mobile Money</td>
                     <td className={`px-3.5 py-3 text-sm font-bold border-b border-border ${sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(sol)}</td>
+                  </tr>
+                ))}
+                {nonRattaches.map(o => (
+                  <tr key={'orphan-' + o.operateur} className="hover:bg-background">
+                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border"><span className="flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {o.operateur}</span></td>
+                    <td className="px-3.5 py-3 text-xs text-muted-foreground border-b border-border">Mobile Money · sans compte créé</td>
+                    <td className={`px-3.5 py-3 text-sm font-bold border-b border-border ${o.sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(o.sol)}</td>
                   </tr>
                 ))}
                 <tr className="hover:bg-background">
