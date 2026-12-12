@@ -46,6 +46,18 @@ export default defineConfig(({ mode }) => ({
             purpose: "any maskable",
           },
         ],
+        id: "/",
+        lang: "fr",
+        orientation: "any",
+        categories: ["business", "finance", "productivity"],
+        // Appui long sur l'icône (Android) / clic droit (Windows, Mac) : accès direct
+        shortcuts: [
+          { name: "Factures", short_name: "Factures", url: "/factures", icons: [{ src: "pwa-icon-192.png", sizes: "192x192" }] },
+          { name: "Devis", short_name: "Devis", url: "/devis", icons: [{ src: "pwa-icon-192.png", sizes: "192x192" }] },
+          { name: "Clients", short_name: "Clients", url: "/clients", icons: [{ src: "pwa-icon-192.png", sizes: "192x192" }] },
+        ],
+        // Fenêtre d'application sur ordinateur (Chrome/Edge) : barre de titre intégrée si disponible
+        display_override: ["window-controls-overlay", "standalone"],
       },
       workbox: {
         navigateFallbackDenylist: [/^\/~oauth/],
