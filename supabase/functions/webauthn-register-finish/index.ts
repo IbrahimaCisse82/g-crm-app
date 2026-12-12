@@ -76,6 +76,7 @@ Deno.serve(async (req) => {
     // v11+ les regroupe dans « credential ». On accepte les deux formes : le code précédent
     // lisait credential.id avec la v10 importée → TypeError → erreur 500 à l'activation.
     // deno-lint-ignore no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const info = verification.registrationInfo as any;
     const credentialId: string = info.credential?.id ?? info.credentialID;
     const publicKey: Uint8Array = info.credential?.publicKey ?? info.credentialPublicKey;

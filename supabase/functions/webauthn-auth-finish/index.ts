@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
       },
       requireUserVerification: true,
     // deno-lint-ignore no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
     if (!verification.verified) return json({ error: "Vérification échouée" }, 401);
