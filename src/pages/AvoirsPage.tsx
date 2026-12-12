@@ -76,7 +76,8 @@ export default function AvoirsPage() {
     const fac = factures.data.find(f => f.id === form.facture_id);
     setSaving(true);
     try {
-      const numero = await avoirs.nextNumero();
+      // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
+        const numero = '';
       await avoirs.add({
         numero,
         client_id: fac?.client_id || null,

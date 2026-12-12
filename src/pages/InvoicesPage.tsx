@@ -161,7 +161,8 @@ export default function InvoicesPage() {
         await factures.update(editId, { client_id: form.client_id, articles: validArticles as unknown as Json, montant_ht: ht, montant_tva: tvaMontant, montant_ttc: ttc, mode_paiement: form.mode_paiement, date_facture: form.date_facture, date_echeance: form.date_echeance || null, notes: form.notes || null, ...extra });
         toast.success('Facture modifiée');
       } else {
-        const numero = await factures.nextNumero();
+        // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
+        const numero = '';
         await factures.add({ numero, client_id: form.client_id, articles: validArticles as unknown as Json, montant_ht: ht, montant_tva: tvaMontant, montant_ttc: ttc, montant_regle: 0, mode_paiement: form.mode_paiement, date_facture: form.date_facture, date_echeance: form.date_echeance || null, notes: form.notes || null, statut: 'En attente', ...extra });
         toast.success('Facture créée');
       }

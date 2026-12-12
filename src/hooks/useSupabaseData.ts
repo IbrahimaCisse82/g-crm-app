@@ -359,6 +359,8 @@ export function useAvoirs() {
     const { error } = await supabase.from('avoirs').insert({ ...row, user_id: user!.id });
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
+    // L'avoir modifie le réglé et le statut de la facture source (trigger) : recharger les factures
+    qc.invalidateQueries({ queryKey: ['factures', user?.id] });
   };
 
   const update = async (id: string, updates: TablesUpdate<'avoirs'>) => {

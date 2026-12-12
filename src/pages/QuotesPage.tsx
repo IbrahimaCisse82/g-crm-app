@@ -113,7 +113,8 @@ export default function QuotesPage() {
         await devis.update(editId, { client_id: form.client_id, articles: validArticles as unknown as Json, montant_ht: ht, montant_tva: tvaMontant, montant_ttc: ttc, date_devis: form.date_devis, validite_jours: form.validite_jours, notes: form.notes || null });
         toast.success('Devis modifié');
       } else {
-        const numero = await devis.nextNumero();
+        // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
+        const numero = '';
         await devis.add({ numero, client_id: form.client_id, articles: validArticles as unknown as Json, montant_ht: ht, montant_tva: tvaMontant, montant_ttc: ttc, date_devis: form.date_devis, validite_jours: form.validite_jours, notes: form.notes || null, statut: 'En attente' });
         toast.success('Devis créé');
       }
@@ -129,7 +130,8 @@ export default function QuotesPage() {
 
   const convertToInvoice = async (d: typeof devis.data[0]) => {
     try {
-      const numero = await factures.nextNumero();
+      // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
+        const numero = '';
       await factures.add({ numero, client_id: d.client_id, articles: d.articles, montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, montant_regle: 0, mode_paiement: 'Espèce', date_facture: new Date().toISOString().slice(0, 10), statut: 'En attente', notes: d.notes });
       await devis.update(d.id, { statut: 'Converti' });
       toast.success('Devis converti en facture !');

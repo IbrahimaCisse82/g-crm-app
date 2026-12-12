@@ -937,6 +937,10 @@ export type Database = {
         Args: { _id: string; _table: string }
         Returns: undefined
       }
+      record_payment: {
+        Args: { _facture_id: string; _amount: number; _mode: string; _date?: string }
+        Returns: Json
+      }
       request_account_deletion: { Args: never; Returns: string }
       restore_archived: {
         Args: { _id: string; _table: string }
