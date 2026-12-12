@@ -81,4 +81,3 @@ Deno.serve(async (req) => {
     return json({ error: "Erreur lors de la génération du PDF" }, 500);
   }
 });
-// redeploy-marker
