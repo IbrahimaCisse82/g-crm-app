@@ -23,7 +23,7 @@ export const COUNTRIES: Record<CountryCode, CountryRules> = {
     codeImpots: "Code général des impôts du Sénégal",
     penalitesDefaut: "En cas de retard de paiement, une pénalité égale à 1,5 fois le taux d'intérêt légal sera appliquée (article 446 du COCC).",
   },
-  BF: { code: "BF", nom: "Burkina Faso", idFiscal: "IFU", codeImpots: "Code général des impôts du Burkina Faso", penalitesDefaut: GENERIC_PENALITES },
+  BF: { code: "BF", nom: "Burkina Faso", idFiscal: "IFU/NINEA", codeImpots: "Code général des impôts du Burkina Faso", penalitesDefaut: GENERIC_PENALITES },
   CI: { code: "CI", nom: "Côte d'Ivoire", idFiscal: "N° CC", codeImpots: "Code général des impôts de Côte d'Ivoire", penalitesDefaut: GENERIC_PENALITES },
   ML: { code: "ML", nom: "Mali", idFiscal: "NIF", codeImpots: "Code général des impôts du Mali", penalitesDefaut: GENERIC_PENALITES },
   BJ: { code: "BJ", nom: "Bénin", idFiscal: "IFU", codeImpots: "Code général des impôts du Bénin", penalitesDefaut: GENERIC_PENALITES },
