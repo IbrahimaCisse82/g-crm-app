@@ -11,6 +11,7 @@ import { useDateFilter } from '@/hooks/useDateFilter';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { checkDocDate, maxDate, todayISO } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { PdfPreview } from '@/components/PdfPreview';
 
@@ -40,7 +41,9 @@ const defaultForm = {
 };
 
 export default function InvoicesPage() {
-  const { factures, clients, produits, entreprise, journal, cliName, fmt, createModalTrigger, subscription } = useApp();
+  const { factures, clients, produits, entreprise, journal, avoirs, cliName, fmt, createModalTrigger, subscription } = useApp();
+  // Une facture émise qui a reçu un paiement ou un avoir ne se modifie plus : on la corrige par un avoir.
+  const isLocked = (f: typeof factures.data[0]) => (f.montant_regle || 0) > 0 || avoirs.data.some(a => a.facture_id === f.id) || f.statut === 'Payée';
   const { limits: proLimits, requirePro, proGate } = useProGate();
   const triggerRef = useRef(createModalTrigger);
   const [search, setSearch] = useState('');
@@ -105,6 +108,7 @@ export default function InvoicesPage() {
   }, [factures.data, subscription.limits.maxInvoicesPerMonth, entreprise.data]);
 
   const openEdit = (f: typeof factures.data[0]) => {
+    if (isLocked(f)) { toast.error(`${f.numero} a déjà reçu un paiement ou un avoir : corrigez-la par un avoir.`); return; }
     setEditId(f.id);
     const arts = Array.isArray(f.articles) ? (f.articles as unknown as ArticleLine[]).map(a => ({
       nom: a.nom || '', quantite: a.quantite || 1, prix_unitaire: a.prix_unitaire || 0,
@@ -148,6 +152,12 @@ export default function InvoicesPage() {
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
       computeDocumentTotals(validArticles, tva, retenuePct);
+    if (ttc <= 0) { toast.error('Le montant de la facture doit être supérieur à 0'); return; }
+    // Chronologie : une facture ne peut être ni future, ni antérieure à la dernière facture émise
+    // (une ancienne facture datée par erreur dans le futur ne bloque pas les suivantes)
+    const derniere = maxDate(factures.data.filter(f => f.id !== editId && f.date_facture <= todayISO()).map(f => f.date_facture));
+    const dateErr = checkDocDate(form.date_facture, 'La date de facture', { notBefore: editId ? null : derniere, notBeforeReason: 'date de la dernière facture émise' });
+    if (dateErr) { toast.error(dateErr); return; }
     const extra = {
       retenue_source_pct: retenuePct,
       montant_retenue: retenue,
@@ -331,7 +341,7 @@ export default function InvoicesPage() {
                   )}
                   <button onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f)))} aria-label={`PDF de la facture ${f.numero}`} title="PDF" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><FileText className="h-4 w-4" /></button>
                   <button onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) }))} aria-label={`Partager la facture ${f.numero}`} title="Partager" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Share2 className="h-4 w-4" /></button>
-                  {f.statut !== 'Payée' && <button onClick={() => openEdit(f)} aria-label={`Modifier la facture ${f.numero}`} title="Modifier" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Pencil className="h-4 w-4" /></button>}
+                  {!isLocked(f) && <button onClick={() => openEdit(f)} aria-label={`Modifier la facture ${f.numero}`} title="Modifier" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Pencil className="h-4 w-4" /></button>}
                   {f.statut !== 'Payée' && <button onClick={() => setDeleteTarget({ id: f.id, numero: f.numero })} aria-label={`Supprimer la facture ${f.numero}`} title="Supprimer" className="ml-auto bg-background border border-border text-destructive/80 w-10 h-10 inline-flex items-center justify-center rounded-lg"><Trash2 className="h-4 w-4" /></button>}
                 </div>
               </div>
@@ -378,7 +388,7 @@ export default function InvoicesPage() {
                       <div className="flex gap-1">
                         <button onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f)))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
                         <button onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) }))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Partager"><Share2 className="h-3.5 w-3.5" /></button>
-                        {f.statut !== 'Payée' && <button onClick={() => openEdit(f)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Modifier"><Pencil className="h-3.5 w-3.5" /></button>}
+                        {!isLocked(f) && <button onClick={() => openEdit(f)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Modifier"><Pencil className="h-3.5 w-3.5" /></button>}
                         {(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') && <button onClick={() => openPayModal(f)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-success hover:text-success transition-all" title="Paiement"><CreditCard className="h-3.5 w-3.5" /></button>}
                         {f.statut !== 'Payée' && <button onClick={() => setDeleteTarget({ id: f.id, numero: f.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>}
                       </div>

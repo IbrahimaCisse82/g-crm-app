@@ -9,7 +9,7 @@ import { usePagination } from '@/hooks/usePagination';
 import { useDateFilter } from '@/hooks/useDateFilter';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
-import { montantAvoirable } from '@/lib/validation';
+import { montantAvoirable, checkDocDate } from '@/lib/validation';
 import { downloadPdf } from '@/utils/generatePdf';
 import { useProGate } from '@/hooks/useProGate';
 import { formatDate } from '@/lib/formatDate';
@@ -76,6 +76,9 @@ export default function AvoirsPage() {
     if (!valid.length) { toast.error('Au moins un article requis'); return; }
     const fac = factures.data.find(f => f.id === form.facture_id);
     if (valid.some(a => Number(a.quantite) <= 0 || Number(a.prix_unitaire) < 0)) { toast.error('Quantités et prix doivent être positifs'); return; }
+    if (!form.motif.trim()) { toast.error("Indiquez le motif de l'avoir (obligatoire)"); return; }
+    const dateErr = checkDocDate(form.date_avoir, "La date de l'avoir", { notBefore: fac?.date_facture, notBeforeReason: `date de ${fac?.numero}` });
+    if (dateErr) { toast.error(dateErr); return; }
     if (fac) {
       const plafond = montantAvoirable(Number(fac.montant_ttc) || 0, avoirs.data.filter(a => a.facture_id === fac.id));
       if (totalTTC <= 0) { toast.error("Le montant de l'avoir doit être supérieur à 0"); return; }

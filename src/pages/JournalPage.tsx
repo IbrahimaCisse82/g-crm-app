@@ -10,6 +10,8 @@ import { useDateFilter } from '@/hooks/useDateFilter';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { isWholeFcfa, checkDocDate, soldeDisponible } from '@/lib/validation';
+import { computeTreasury } from '@/lib/treasury';
 import { formatDate } from '@/lib/formatDate';
 import { JOURNAL_CATEGORIES, PAYMENT_MODES } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -82,6 +84,13 @@ export default function JournalPage() {
   const save = async () => {
     if (!form.libelle || !form.montant || form.montant <= 0) { toast.error('Renseignez le libellé et un montant valide'); return; }
     if (form.type === 'Recette' && !form.facture_id) { toast.error('Sélectionnez une facture pour la recette'); return; }
+    if (!isWholeFcfa(Number(form.montant))) { toast.error('Le montant doit être un nombre entier de FCFA (au moins 1)'); return; }
+    const dateErr = checkDocDate(form.date_operation, "La date de l'opération");
+    if (dateErr) { toast.error(dateErr); return; }
+    if (form.type === 'Dépense') {
+      const { solde, support } = soldeDisponible(computeTreasury(journal.data, comptes.data), form.mode_paiement);
+      if (Number(form.montant) > solde) { toast.error(`Fonds insuffisants : ${support} ne dispose que de ${fmt(Math.max(0, solde))}`); return; }
+    }
     setSaving(true);
     try {
       if (form.type === 'Recette' && form.facture_id) {
@@ -155,7 +164,7 @@ export default function JournalPage() {
         <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-success" />
           <div className="text-lg lg:text-2xl sm:mb-1 lg:mb-2 shrink-0 text-primary"><Scale className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-          <div className={`font-black text-base sm:text-xs lg:text-lg min-w-0 truncate ${bal >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(Math.abs(bal))}</div>
+          <div className={`font-black text-base sm:text-xs lg:text-lg min-w-0 truncate ${bal >= 0 ? 'text-success' : 'text-destructive'}`}>{bal < 0 ? '−' : ''}{fmt(Math.abs(bal))}</div>
           <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Balance</div>
         </div>
       </div>

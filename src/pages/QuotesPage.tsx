@@ -11,6 +11,7 @@ import { usePagination } from '@/hooks/usePagination';
 import { useDateFilter } from '@/hooks/useDateFilter';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { toast } from 'sonner';
+import { checkDocDate } from '@/lib/validation';
 import { downloadPdf } from '@/utils/generatePdf';
 import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
@@ -108,6 +109,10 @@ export default function QuotesPage() {
     const ht = validArticles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0);
     const tvaMontant = Math.round(ht * tva / 100);
     const ttc = ht + tvaMontant;
+    if (ttc <= 0) { toast.error('Le montant du devis doit être supérieur à 0'); return; }
+    const dateErr = checkDocDate(form.date_devis, 'La date du devis');
+    if (dateErr) { toast.error(dateErr); return; }
+    if (!Number.isInteger(Number(form.validite_jours)) || Number(form.validite_jours) < 1) { toast.error('La validité doit être d’au moins 1 jour'); return; }
     setSaving(true);
     try {
       if (editId) {

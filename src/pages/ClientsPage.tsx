@@ -58,12 +58,13 @@ export default function ClientsPage() {
   };
 
   const save = async () => {
-    if (!form.prenom && !form.nom) { toast.error('Renseignez au moins le prénom ou le nom'); return; }
-    if (!isValidEmail(form.email)) { toast.error('Adresse e-mail invalide (ex. nom@domaine.com)'); return; }
-    if (form.telephone && !isValidPhone(form.telephone)) { toast.error('Numéro de téléphone invalide (au moins 8 chiffres)'); return; }
+    const clean = { ...form, prenom: (form.prenom || '').trim(), nom: (form.nom || '').trim(), email: (form.email || '').trim(), telephone: (form.telephone || '').trim() };
+    if (!clean.prenom && !clean.nom) { toast.error('Renseignez au moins le prénom ou le nom'); return; }
+    if (!isValidEmail(clean.email)) { toast.error('Adresse e-mail invalide (ex. nom@domaine.com)'); return; }
+    if (clean.telephone && !isValidPhone(clean.telephone)) { toast.error('Numéro de téléphone invalide (au moins 8 chiffres)'); return; }
     try {
-      if (editId) await clients.update(editId, form);
-      else await clients.add(form);
+      if (editId) await clients.update(editId, clean);
+      else await clients.add(clean);
       setShowModal(false);
       toast.success(editId ? 'Client modifié' : 'Client ajouté');
     } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
