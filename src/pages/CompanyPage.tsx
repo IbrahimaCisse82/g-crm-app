@@ -135,10 +135,13 @@ export default function CompanyPage() {
                       className="h-16 w-16 object-contain rounded-lg border border-border bg-background"
                     />
                     <button
+                      type="button"
                       onClick={removeLogo}
-                      className="absolute -top-1.5 -right-1.5 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                      aria-label="Retirer le logo"
+                      title="Retirer le logo"
+                      className="absolute -top-2.5 -right-2.5 h-8 w-8 flex items-center justify-center bg-destructive text-destructive-foreground rounded-full shadow-md lg:h-6 lg:w-6 lg:-top-1.5 lg:-right-1.5 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-4 w-4 lg:h-3 lg:w-3" />
                     </button>
                   </div>
                 ) : (
