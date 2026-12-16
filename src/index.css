@@ -151,7 +151,7 @@
    Les tailles en pixels fixes (9 à 11,5 px) étaient illisibles sur un écran de téléphone.
    On applique un minimum de 12 px et on agrandit le texte courant ; le grand écran ne change pas. */
 @media (max-width: 1023px) {
-  .text-\[9px\]    { font-size: 11px !important; }
+  .text-\[9px\]    { font-size: 12px !important; }
   .text-\[10px\],
   .text-\[10\.5px\] { font-size: 12px !important; }
   .text-\[11px\],
