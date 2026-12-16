@@ -186,6 +186,8 @@ table { font-variant-numeric: tabular-nums; }
 .app-content th, .app-content td { white-space: nowrap; vertical-align: middle; }
 /* Texte libre : une seule ligne, coupé proprement (…) au-delà de 16 rem → hauteur de ligne uniforme */
 .app-content th.cell-wrap, .app-content td.cell-wrap { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.app-content td.cell-wrap.cell-wide { max-width: 28rem; width: 100%; }   /* colonne principale (libellé du journal) : prend la place libre */
+.app-content td.cell-wrap.cell-sm { max-width: 10rem; }
 
 /* Rangée défilante sans barre visible (filtres du journal sur mobile) */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
@@ -195,4 +197,6 @@ table { font-variant-numeric: tabular-nums; }
 @media (min-width: 1280px) and (max-width: 1535px) {
   .app-content th, .app-content td { padding-left: 0.625rem !important; padding-right: 0.625rem !important; }
   .app-content th.cell-wrap, .app-content td.cell-wrap { max-width: 12rem; }
+  .app-content td.cell-wrap.cell-wide { max-width: 24rem; }
+  .app-content td.cell-wrap.cell-sm { max-width: 7.5rem; }
 }
