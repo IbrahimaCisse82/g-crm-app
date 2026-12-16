@@ -75,7 +75,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fmt = useCallback((n: number) => {
     const devise = entreprise.data?.devise || 'FCFA';
-    return new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' ' + devise;
+    return new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + '\u00A0' + devise;
   }, [entreprise.data?.devise]);
 
   const triggerCreateModal = useCallback(() => {

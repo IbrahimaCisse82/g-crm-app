@@ -103,13 +103,13 @@ export default function ClientsPage() {
           </div>
           <div className="flex gap-2 items-center flex-wrap">
             <input
-              className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none flex-1 min-w-[100px] max-w-[160px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+              className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10"
               placeholder="Rechercher..."
               value={search}
               onChange={e => { setSearch(e.target.value); pagination.resetPage(); }}
             />
             <select
-              className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans"
+              className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans flex-1 min-w-0 sm:flex-none"
               value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value); pagination.resetPage(); }}
             >
@@ -123,7 +123,7 @@ export default function ClientsPage() {
           </div>
         </div>
         {/* Mobile card view */}
-        <div className="lg:hidden">
+        <div className="xl:hidden">
           {clients.isLoading ? <TableSkeleton rows={5} cols={3} /> : (
             pagination.items.length ? pagination.items.map(c => (
               <div key={c.id} className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
@@ -147,7 +147,7 @@ export default function ClientsPage() {
         </div>
 
         {/* Desktop table */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="hidden xl:block overflow-x-auto">
           {clients.isLoading ? <TableSkeleton rows={5} cols={6} /> : (
             <table className="w-full border-collapse min-w-[560px]">
               <thead>
@@ -163,10 +163,10 @@ export default function ClientsPage() {
               <tbody>
                 {pagination.items.length ? pagination.items.map(c => (
                   <tr key={c.id} className="hover:bg-background transition-colors">
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{c.prenom} {c.nom}</td>
+                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border cell-wrap">{c.prenom} {c.nom}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{c.email || '—'}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{c.telephone || '—'}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{c.entreprise || '—'}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{c.entreprise || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={c.statut} /></td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <div className="flex gap-1">

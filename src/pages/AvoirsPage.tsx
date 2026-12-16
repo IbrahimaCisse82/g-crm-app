@@ -150,7 +150,7 @@ export default function AvoirsPage() {
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Nouveau</button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
-            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs flex-1 min-w-[100px] max-w-[160px]" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
+            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px]" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
             <DateFilter month={month} setMonth={setMonth} availableMonths={availableMonths} />
             <button aria-label="Exporter CSV" onClick={handleExport} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">＋ Nouveau</button>
@@ -158,7 +158,7 @@ export default function AvoirsPage() {
         </div>
 
         {/* Mobile */}
-        <div className="lg:hidden">
+        <div className="xl:hidden">
           {avoirs.isLoading ? <TableSkeleton rows={5} cols={3} /> : (
             pagination.items.length ? pagination.items.map(a => (
               <div key={a.id} className="px-4 py-3 border-b border-border">
@@ -182,7 +182,7 @@ export default function AvoirsPage() {
         </div>
 
         {/* Desktop */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="hidden xl:block overflow-x-auto">
           {avoirs.isLoading ? <TableSkeleton rows={5} cols={6} /> : (
             <table className="w-full border-collapse min-w-[700px]">
               <thead>
@@ -200,11 +200,11 @@ export default function AvoirsPage() {
                 {pagination.items.length ? pagination.items.map(a => (
                   <tr key={a.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{a.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{cliName(a.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(a.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{factureRef(a.facture_id) || '—'}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(a.date_avoir)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-destructive border-b border-border">−{fmt(a.montant_ttc)}</td>
-                    <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border truncate max-w-[200px]">{a.motif || '—'}</td>
+                    <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border truncate max-w-[200px] cell-wrap">{a.motif || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <div className="flex gap-1">
                         <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateAvoirPdf(a))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>

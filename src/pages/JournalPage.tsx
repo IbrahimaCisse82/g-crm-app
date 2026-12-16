@@ -170,7 +170,7 @@ export default function JournalPage() {
           </div>
           <div className="flex gap-2 items-center flex-wrap">
             <input
-              className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none flex-1 min-w-[100px] max-w-[160px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+              className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10"
               placeholder="Rechercher..."
               value={search}
               onChange={e => { setSearch(e.target.value); pagination.resetPage(); }}
@@ -184,12 +184,12 @@ export default function JournalPage() {
           </div>
         </div>
         <div className="px-4 py-2 border-b border-border">
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">
             {filters.map(f => (
               <button
                 key={f}
                 onClick={() => { setFilter(f); pagination.resetPage(); }}
-                className={`border-[1.5px] rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition-all ${filter === f ? 'bg-primary/10 text-primary border-primary' : 'bg-background border-border text-muted-foreground hover:bg-card'}`}
+                className={`shrink-0 whitespace-nowrap border-[1.5px] rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition-all ${filter === f ? 'bg-primary/10 text-primary border-primary' : 'bg-background border-border text-muted-foreground hover:bg-card'}`}
               >
                 {filterLabels[f] || f}
               </button>
@@ -197,13 +197,13 @@ export default function JournalPage() {
           </div>
         </div>
         {/* Mobile card view */}
-        <div className="lg:hidden">
+        <div className="xl:hidden">
           {journal.isLoading ? <TableSkeleton rows={5} cols={3} /> : (
             pagination.items.length ? pagination.items.map(j => (
-              <div key={j.id} className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+              <div key={j.id} className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-xs text-foreground truncate">{j.libelle || '—'}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">{formatDate(j.date_operation)} · {j.mode_paiement} {j.categorie ? `· ${j.categorie}` : ''}</div>
+                  <div className="font-bold text-xs text-foreground line-clamp-2 break-words">{j.libelle || '—'}</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{formatDate(j.date_operation)} · {j.mode_paiement} {j.categorie ? `· ${j.categorie}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={`font-bold text-sm ${j.type === 'Recette' ? 'text-success' : 'text-destructive'}`}>
@@ -226,7 +226,7 @@ export default function JournalPage() {
         </div>
 
         {/* Desktop table */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="hidden xl:block overflow-x-auto">
           {journal.isLoading ? <TableSkeleton rows={5} cols={7} /> : (
             <table className="w-full border-collapse min-w-[560px]">
               <thead>
@@ -244,7 +244,7 @@ export default function JournalPage() {
                 {pagination.items.length ? pagination.items.map(j => (
                   <tr key={j.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(j.date_operation)}</td>
-                    <td className="px-3.5 py-3 text-sm border-b border-border">
+                    <td className="px-3.5 py-3 text-sm border-b border-border cell-wrap">
                       <div className="font-bold text-foreground">{j.libelle || '—'}</div>
                       <div className="text-[10.5px] text-muted-foreground">{j.categorie || ''}</div>
                     </td>
