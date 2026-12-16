@@ -161,8 +161,9 @@
 
   /* iOS zoome sur un champ dont le texte fait moins de 16 px : on l'évite */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  select,
-  textarea { font-size: 16px !important; min-height: 44px; }
+  input[class]:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select, select[class],
+  textarea, textarea[class] { font-size: 16px !important; min-height: 44px; }
 
   /* Pas de défilement horizontal de la page entière */
   html, body { overflow-x: clip; max-width: 100%; }
@@ -170,4 +171,9 @@
 @media (max-width: 1023px) {
   /* Boutons-icônes des cartes (devis, clients, avoirs, reçus…) : cible tactile d'au moins 40 px */
   button.px-2.py-1.rounded-md { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  /* Tous les boutons du contenu et des fenêtres : au moins 40 px de haut (doigt) */
+  .app-content button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+  [role="dialog"] button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]),
+  [role="alertdialog"] button { min-height: 40px; }
+  .app-content button[title]:not([role="switch"]), [role="dialog"] button[title] { min-width: 40px; display: inline-flex; align-items: center; justify-content: center; }
 }

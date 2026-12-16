@@ -48,13 +48,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <div className="lg:ml-[252px] flex-1 flex flex-col min-h-screen pt-[56px] lg:pt-0">
+      <div className="lg:ml-[252px] flex-1 flex flex-col min-w-0 min-h-screen pt-[56px] lg:pt-0">
         <div className="hidden lg:flex h-14 bg-card border-b border-border items-center px-6 sticky top-0 z-30 gap-3 shadow-card shrink-0">
           <h2 className="font-extrabold text-base flex-1 text-foreground tracking-tight">{sectionTitles[currentSection]}</h2>
           <NotificationBell />
         </div>
 
-        <div className="flex-1 min-w-0 p-3 sm:p-4 lg:p-6 pb-24 lg:pb-6">
+        <div className="app-content flex-1 min-w-0 p-3 sm:p-4 lg:p-6 pb-24 lg:pb-6">
           {children}
         </div>
       </div>
