@@ -210,7 +210,7 @@ export default function SubscriptionPage() {
 
       {/* Payment dialog */}
       <Dialog open={showPayment} onOpenChange={setShowPayment}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Soumettre votre paiement</DialogTitle>
           </DialogHeader>

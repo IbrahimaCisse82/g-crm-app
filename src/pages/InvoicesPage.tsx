@@ -402,7 +402,7 @@ export default function InvoicesPage() {
 
       {/* Payment modal */}
       <Dialog open={!!payTarget} onOpenChange={(open) => { if (!open) setPayTarget(null); }}>
-        <DialogContent className="max-w-[420px]">
+        <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
             <DialogTitle>💳 Paiement — {payTarget?.numero}</DialogTitle>
           </DialogHeader>
@@ -442,7 +442,7 @@ export default function InvoicesPage() {
 
       {/* Create/Edit modal */}
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className={`${showPreview ? 'max-w-[1120px]' : 'max-w-[640px]'} max-h-[90vh] overflow-y-auto`}>
+        <DialogContent className={`${showPreview ? 'sm:max-w-[1120px]' : 'sm:max-w-[640px]'} max-h-[90vh] overflow-y-auto`}>
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center justify-between gap-2">
               <span>{editId ? 'Modifier Facture' : 'Nouvelle Facture'}</span>

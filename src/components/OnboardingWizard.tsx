@@ -76,7 +76,7 @@ export default function OnboardingWizard() {
 
   return (
     <Dialog open onOpenChange={() => { /* bloquant */ }}>
-      <DialogContent className="max-w-[520px] max-h-[90vh] overflow-y-auto [&>button]:hidden">
+      <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto [&>button]:hidden">
         {/* Progress */}
         <div className="flex items-center gap-1.5 mb-1">
           {STEPS.map((s, i) => (

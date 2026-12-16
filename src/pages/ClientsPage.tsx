@@ -200,7 +200,7 @@ export default function ClientsPage() {
       />
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-[560px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editId ? 'Modifier Client' : 'Nouveau Client'}</DialogTitle>
           </DialogHeader>

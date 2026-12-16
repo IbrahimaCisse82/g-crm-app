@@ -63,7 +63,7 @@ export function CategoriesManager({ open, onOpenChange }: Props) {
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-[480px] max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[480px] max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Tags className="h-5 w-5" /> Gérer les catégories</DialogTitle>
           </DialogHeader>

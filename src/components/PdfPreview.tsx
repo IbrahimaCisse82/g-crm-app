@@ -152,7 +152,7 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
       </div>
 
       <Dialog open={fullscreen} onOpenChange={(o) => { setFullscreen(o); setZoom(o ? 1 : null); }}>
-        <DialogContent className="max-w-[96vw] w-[96vw] h-[94vh] p-4 overflow-hidden flex flex-col">
+        <DialogContent className="sm:max-w-[96vw] sm:w-[96vw] h-[94vh] p-4 overflow-hidden flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-1">
             <span className="text-sm font-bold">Aperçu plein écran — {data.numero}</span>
             <button type="button" onClick={() => setFullscreen(false)} className="border-[1.5px] border-border rounded-lg py-1.5 px-3 text-[11px] font-bold text-muted-foreground hover:border-primary hover:text-primary transition-all flex items-center gap-1.5">

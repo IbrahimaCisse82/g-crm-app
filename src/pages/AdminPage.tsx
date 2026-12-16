@@ -708,7 +708,7 @@ function RequestsSection({ requests, loading, userLabel, userEmail, onChanged }:
 
       {/* Action dialog */}
       <Dialog open={!!target} onOpenChange={(o) => { if (!o) setTarget(null); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {target?.action === 'approve' ? 'Approuver la demande' : 'Rejeter la demande'}
@@ -987,7 +987,7 @@ function SubscriptionsSection({ subs, loading, userLabel, userEmail, onChanged }
       </div>
 
       <Dialog open={!!revokeTarget} onOpenChange={(o) => { if (!o) setRevokeTarget(null); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Révoquer l'abonnement Pro ?</DialogTitle>
           </DialogHeader>

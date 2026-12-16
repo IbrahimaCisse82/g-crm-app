@@ -287,7 +287,7 @@ export default function JournalPage() {
       />
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-[520px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Nouvelle Transaction</DialogTitle>
           </DialogHeader>
