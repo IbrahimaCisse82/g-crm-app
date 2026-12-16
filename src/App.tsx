@@ -1,9 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { Navigate } from 'react-router-dom';
 import { PWAInstallBanner } from '@/components/PWAInstallBanner';
 import { AppProvider } from '@/context/AppContext';
-import { useInactivityTimer } from '@/hooks/useInactivityTimer';
+import { useInactivityTimer, clearLockFlag } from '@/hooks/useInactivityTimer';
 import LockScreen from '@/components/LockScreen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
@@ -49,6 +49,15 @@ function PageLoader() {
 function AppContent() {
   const { user, loading } = useAuth();
   const { isLocked, unlock } = useInactivityTimer(!!user);
+  const locked = !!user && isLocked;
+
+  // Verrouillé : on vide les données gardées en mémoire. Déconnecté : le verrou n'a plus lieu d'être.
+  useEffect(() => {
+    if (locked) queryClient.clear();
+  }, [locked]);
+  useEffect(() => {
+    if (!loading && !user) clearLockFlag();
+  }, [loading, user]);
 
   if (loading) {
     return <PageLoader />;
@@ -71,9 +80,13 @@ function AppContent() {
     );
   }
 
+  // Verrouillé : l'application n'est ni affichée ni chargée, seul l'écran de déverrouillage existe.
+  if (locked) {
+    return <LockScreen onUnlock={unlock} />;
+  }
+
   return (
     <AppProvider>
-      {isLocked && <LockScreen onUnlock={unlock} />}
       <OnboardingWizard />
       <Suspense fallback={<PageLoader />}>
         <AppLayout>

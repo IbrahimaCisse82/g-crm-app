@@ -4,7 +4,10 @@ const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { error: toastError, loading: vi.fn(), success: vi.fn() } }));
 // html2canvas ne répond jamais : simule un rendu navigateur bloqué
 vi.mock('html2canvas', () => ({ default: () => new Promise(() => {}) }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn(async () => ({ data: 'pro', error: null })) }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }, rpc },
+}));
 
 import { withTimeout, PdfTimeoutError, downloadPdf, pdfFileName, CLIENT_PDF_TIMEOUT_MS } from '@/utils/generatePdf';
 
@@ -41,6 +44,13 @@ describe('fallback PDF serveur', () => {
       expect.objectContaining({ action: expect.objectContaining({ label: 'Générer côté serveur' }) }),
     );
     expect(document.querySelectorAll('iframe')).toHaveLength(0); // iframe nettoyée
+  });
+
+  it('refuse le PDF quand le serveur indique le plan Gratuit', async () => {
+    rpc.mockResolvedValueOnce({ data: 'free', error: null });
+    await expect(downloadPdf(data)).resolves.toBe('fallback');
+    expect(toastError).toHaveBeenCalledWith('Export PDF réservé au plan Pro');
+    expect(document.querySelectorAll('iframe')).toHaveLength(0);
   });
 
   it('nom de fichier sans séparateurs de chemin', () => {

@@ -1,3 +1,4 @@
+import { csvCell } from '@/utils/csvSafe';
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -404,7 +405,7 @@ function Pagination({ page, totalPages, onChange }: { page: number; totalPages: 
 
 function downloadCSV(filename: string, rows: (string | number)[][]) {
   const csv = '\uFEFF' + rows.map(r =>
-    r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')
+    r.map(csvCell).join(';')
   ).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

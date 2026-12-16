@@ -94,11 +94,16 @@ Deno.serve(async (req) => {
       transports,
       device_label: device_label || null,
     });
-    if (insErr) return json({ error: insErr.message }, 400);
+    if (insErr) {
+      console.error("webauthn-register-finish insert failed", insErr);
+      const duplicate = insErr.code === "23505";
+      return json({ error: duplicate ? "Cet appareil est déjà enregistré" : "Enregistrement impossible" }, duplicate ? 409 : 400);
+    }
 
     await admin.from("webauthn_challenges").delete().eq("id", chal.id);
     return json({ success: true });
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    console.error("webauthn-register-finish failed", e);
+    return json({ error: "Erreur interne" }, 500);
   }
 });

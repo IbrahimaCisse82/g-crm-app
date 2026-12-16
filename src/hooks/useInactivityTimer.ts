@@ -3,8 +3,23 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 const EVENTS = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
 
+const LOCK_KEY = 'gcrm_locked';
+
+function readLock() {
+  try { return localStorage.getItem(LOCK_KEY) === '1'; } catch { return false; }
+}
+/** Mémorise le verrouillage pour qu'un rechargement de page ne le contourne pas. */
+function writeLock(locked: boolean) {
+  try { if (locked) localStorage.setItem(LOCK_KEY, '1'); else localStorage.removeItem(LOCK_KEY); } catch { /* stockage bloqué */ }
+}
+export function clearLockFlag() { writeLock(false); }
+
 export function useInactivityTimer(enabled: boolean) {
-  const [isLocked, setIsLocked] = useState(false);
+  const [isLocked, setIsLockedState] = useState(readLock);
+  const setIsLocked = useCallback((locked: boolean) => {
+    writeLock(locked);
+    setIsLockedState(locked);
+  }, []);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resetTimer = useCallback(() => {
@@ -13,11 +28,11 @@ export function useInactivityTimer(enabled: boolean) {
     timerRef.current = setTimeout(() => {
       setIsLocked(true);
     }, INACTIVITY_TIMEOUT);
-  }, [enabled, isLocked]);
+  }, [enabled, isLocked, setIsLocked]);
 
   const unlock = useCallback(() => {
     setIsLocked(false);
-  }, []);
+  }, [setIsLocked]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -53,7 +68,7 @@ export function useInactivityTimer(enabled: boolean) {
       EVENTS.forEach(event => window.removeEventListener(event, handleActivity));
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [enabled, resetTimer]);
+  }, [enabled, resetTimer, setIsLocked]);
 
   return { isLocked, unlock };
 }

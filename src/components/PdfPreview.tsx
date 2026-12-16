@@ -3,6 +3,7 @@ import { Minus, Plus, Maximize2, Printer, Download, X, Server } from 'lucide-rea
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { generatePdfHtml, downloadPdf, downloadPdfServer, type PdfData } from '@/utils/generatePdf';
 import { toast } from 'sonner';
+import { useProGate } from '@/hooks/useProGate';
 
 interface PdfPreviewProps {
   data: PdfData;
@@ -61,6 +62,7 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
   const [fullscreen, setFullscreen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverFallback, setServerFallback] = useState(false);
+  const { limits, requirePro, proGate } = useProGate();
   const [debounced, setDebounced] = useState(data);
 
   useEffect(() => {
@@ -93,18 +95,22 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
     catch { toast.error("Impression impossible"); }
   }, [data]);
 
-  const handleDownload = useCallback(async () => {
-    setBusy(true);
-    try { setServerFallback((await downloadPdf(data)) === 'fallback'); }
-    catch { toast.error('Téléchargement impossible'); }
-    setBusy(false);
-  }, [data]);
+  const handleDownload = useCallback(() => {
+    requirePro(limits.canExportPdf, 'Export PDF', async () => {
+      setBusy(true);
+      try { setServerFallback((await downloadPdf(data)) === 'fallback'); }
+      catch { toast.error('Téléchargement impossible'); }
+      setBusy(false);
+    });
+  }, [data, limits.canExportPdf, requirePro]);
 
-  const handleServerDownload = useCallback(async () => {
-    setBusy(true);
-    if (await downloadPdfServer(data)) setServerFallback(false);
-    setBusy(false);
-  }, [data]);
+  const handleServerDownload = useCallback(() => {
+    requirePro(limits.canExportPdf, 'Export PDF', async () => {
+      setBusy(true);
+      if (await downloadPdfServer(data)) setServerFallback(false);
+      setBusy(false);
+    });
+  }, [data, limits.canExportPdf, requirePro]);
 
   const toolbar = (compact = false) => (
     <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
@@ -165,6 +171,7 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
           </div>
         </DialogContent>
       </Dialog>
+      {proGate}
     </div>
   );
 }

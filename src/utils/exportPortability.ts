@@ -1,10 +1,8 @@
 import JSZip from 'jszip';
+import { csvCell } from './csvSafe';
 
 function toCsv(headers: string[], rows: (string | number | null | undefined)[][]) {
-  const esc = (v: string | number | null | undefined) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    return `"${s.replace(/"/g, '""')}"`;
-  };
+  const esc = csvCell;
   return '\uFEFF' + [headers.map(esc).join(';'), ...rows.map(r => r.map(esc).join(';'))].join('\r\n');
 }
 

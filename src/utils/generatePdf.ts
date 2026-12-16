@@ -426,6 +426,23 @@ export function printPdfHtml(data: PdfData) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+export class PdfPlanError extends Error {
+  constructor() { super('Export PDF réservé au plan Pro'); this.name = 'PdfPlanError'; }
+}
+
+/**
+ * Vérifie auprès du serveur que le compte a droit à l'export PDF (plan Pro ou offre en cours).
+ * Toute incertitude (hors connexion, erreur) est traitée comme un refus.
+ */
+export async function assertPdfExportAllowed(): Promise<void> {
+  const { supabase } = await import('@/integrations/supabase/client');
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new PdfPlanError();
+  const { data: plan, error } = await supabase.rpc('get_user_plan', { _user: session.user.id });
+  if (error) throw new Error("Impossible de vérifier votre abonnement. Vérifiez votre connexion.");
+  if (plan !== 'pro') throw new PdfPlanError();
+}
+
 /** Téléchargement via le serveur, avec notifications. */
 export async function downloadPdfServer(data: PdfData): Promise<boolean> {
   const id = toast.loading('Génération du PDF côté serveur…');
@@ -448,6 +465,12 @@ export async function downloadPdfServer(data: PdfData): Promise<boolean> {
  * Retourne 'client' si le PDF a été produit dans le navigateur, sinon 'fallback'.
  */
 export async function downloadPdf(data: PdfData): Promise<'client' | 'fallback'> {
+  try {
+    await assertPdfExportAllowed();
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : 'Export PDF indisponible');
+    return 'fallback';
+  }
   try {
     saveBlob(await generatePdfBlob(data), pdfFileName(data));
     return 'client';

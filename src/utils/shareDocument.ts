@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { generatePdfBlob, generatePdfBlobServer, pdfFileName, type PdfData } from './generatePdf';
+import { generatePdfBlob, generatePdfBlobServer, pdfFileName, assertPdfExportAllowed, type PdfData } from './generatePdf';
 
 interface ShareDocData {
   type: 'facture' | 'devis';
@@ -23,6 +23,7 @@ export async function shareDocument(data: ShareDocData) {
   let files: File[] | undefined;
   if (data.pdfData) {
     try {
+      await assertPdfExportAllowed();
       let pdfBlob: Blob;
       try {
         pdfBlob = await generatePdfBlob(data.pdfData);
