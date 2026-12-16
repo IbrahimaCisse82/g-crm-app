@@ -8,12 +8,15 @@ import { usePagination } from '@/hooks/usePagination';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { RowActions, type RowAction } from '@/components/ux/RowActions';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
 
 export default function ProductsPage() {
   const { produits, fmt, createModalTrigger } = useApp();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [typeFilter, setTypeFilter] = useState<'all' | 'Service' | 'Produit'>('all');
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -39,9 +42,15 @@ export default function ProductsPage() {
     triggerRef.current = createModalTrigger;
   }, [createModalTrigger]);
 
+  const actionsFor = (p: typeof produits.data[0]): RowAction[] => [
+    { label: 'Modifier', icon: Pencil, onClick: () => openEdit(p) },
+    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: p.id, nom: p.nom }) },
+  ];
+
   const save = async () => {
-    if (!form.nom) { toast.error('Renseignez le nom du produit'); return; }
-    if (!Number.isFinite(form.prix) || form.prix < 0) { toast.error('Le prix ne peut pas être négatif'); return; }
+    clearFieldErrors();
+    if (!form.nom.trim()) { fieldError('Nom', 'Donnez un nom au produit ou service'); return; }
+    if (!Number.isFinite(form.prix) || form.prix < 0) { fieldError('Prix', 'Le prix ne peut pas être négatif'); return; }
     try {
       if (editId) await produits.update(editId, form);
       else await produits.add(form);
@@ -99,8 +108,7 @@ export default function ProductsPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="font-bold text-sm text-foreground">{fmt(p.prix)}</span>
-                  <button aria-label="Modifier" onClick={() => openEdit(p)} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Pencil className="h-3.5 w-3.5" /></button>
-                  <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: p.id, nom: p.nom })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <RowActions actions={actionsFor(p)} subject={p.nom} />
                 </div>
               </div>
             )) : (
@@ -133,10 +141,7 @@ export default function ProductsPage() {
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{p.unite}</td>
                     <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border cell-wrap" title={p.description || undefined}>{p.description}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <div className="flex gap-1">
-                        <button aria-label="Modifier" onClick={() => openEdit(p)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all"><Pencil className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: p.id, nom: p.nom })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all"><Trash2 className="h-3.5 w-3.5" /></button>
-                      </div>
+                      <RowActions compact actions={actionsFor(p)} subject={p.nom} />
                     </td>
                   </tr>
                 )) : (

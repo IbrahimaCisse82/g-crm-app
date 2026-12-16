@@ -11,8 +11,11 @@ import { usePagination } from '@/hooks/usePagination';
 import { useDateFilter } from '@/hooks/useDateFilter';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { RowActions, type RowAction } from '@/components/ux/RowActions';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { checkDocDate } from '@/lib/validation';
-import { downloadPdf } from '@/utils/generatePdf';
+import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
 import type { ArticleLine } from '@/types';
@@ -28,7 +31,7 @@ export default function QuotesPage() {
   const { limits: proLimits, requirePro, proGate } = useProGate();
   const triggerRef = useRef(createModalTrigger);
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [statFilter, setStatFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -102,17 +105,30 @@ export default function QuotesPage() {
     if (p) setArticles(prev => prev.map((a, idx) => idx === i ? { ...a, nom: p.nom, prix_unitaire: p.prix } : a));
   };
 
+  const devisPdf = (d: typeof devis.data[0]): PdfData => ({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: entreprise.data?.tva ?? 18, notes: d.notes, entreprise: entreprise.data });
+  const actionsFor = (d: typeof devis.data[0]): RowAction[] => [
+    { label: 'Accepter', icon: Check, primary: true, onClick: () => updateStatus(d.id, 'Accepté'), hidden: d.statut !== 'En attente' },
+    { label: 'Convertir en facture', icon: ArrowRightLeft, primary: true, onClick: () => convertToInvoice(d), hidden: d.statut !== 'Accepté' },
+    { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(devisPdf(d))) },
+    { label: 'Partager', icon: Share2, onClick: () => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'devis', numero: d.numero, client: cliName(d.client_id), montant_ttc: d.montant_ttc, devise: entreprise.data?.devise, date: d.date_devis, pdfData: devisPdf(d) })) },
+    { label: 'Modifier', icon: Pencil, onClick: () => openEdit(d), hidden: d.statut === 'Converti' },
+    { label: 'Refuser le devis', icon: X, onClick: () => setRefuseTarget({ id: d.id, numero: d.numero }), hidden: d.statut !== 'En attente' },
+    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: d.id, numero: d.numero }) },
+  ];
+
   const save = async () => {
-    if (!form.client_id || articles.every(a => !a.nom)) { toast.error('Sélectionnez un client et au moins un article'); return; }
+    clearFieldErrors();
+    if (!form.client_id) { fieldError('Client', 'Choisissez le client'); return; }
+    if (articles.every(a => !a.nom?.trim())) { fieldError('Désignation', 'Ajoutez au moins un article (désignation)'); return; }
     const validArticles = articles.filter(a => a.nom);
-    if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { toast.error('Vérifiez les quantités et prix'); return; }
+    if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { fieldError('Qté', 'La quantité doit être supérieure à 0 et le prix positif'); return; }
     const ht = validArticles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0);
     const tvaMontant = Math.round(ht * tva / 100);
     const ttc = ht + tvaMontant;
-    if (ttc <= 0) { toast.error('Le montant du devis doit être supérieur à 0'); return; }
+    if (ttc <= 0) { fieldError('Prix', 'Le montant du devis doit être supérieur à 0 : indiquez un prix'); return; }
     const dateErr = checkDocDate(form.date_devis, 'La date du devis');
-    if (dateErr) { toast.error(dateErr); return; }
-    if (!Number.isInteger(Number(form.validite_jours)) || Number(form.validite_jours) < 1) { toast.error('La validité doit être d’au moins 1 jour'); return; }
+    if (dateErr) { fieldError('Date', dateErr); return; }
+    if (!Number.isInteger(Number(form.validite_jours)) || Number(form.validite_jours) < 1) { fieldError('Validité', 'La validité doit être d’au moins 1 jour'); return; }
     setSaving(true);
     try {
       if (editId) {
@@ -189,17 +205,7 @@ export default function QuotesPage() {
                   <div className="text-[10.5px] text-muted-foreground truncate">{cliName(d.client_id)} · {formatDate(d.date_devis)}</div>
                   <span className="font-bold text-sm text-foreground">{fmt(d.montant_ttc)}</span>
                 </div>
-                <div className="flex gap-1 mt-2">
-                  <button aria-label="Télécharger le PDF" onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: entreprise.data?.tva ?? 18, notes: d.notes, entreprise: entreprise.data }))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><FileText className="h-3.5 w-3.5" /></button>
-                  <button aria-label="Partager" onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'devis', numero: d.numero, client: cliName(d.client_id), montant_ttc: d.montant_ttc, devise: entreprise.data?.devise, date: d.date_devis, pdfData: { type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: entreprise.data?.tva ?? 18, notes: d.notes, entreprise: entreprise.data } }))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Share2 className="h-3.5 w-3.5" /></button>
-                  <button aria-label="Modifier" onClick={() => openEdit(d)} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Pencil className="h-3.5 w-3.5" /></button>
-                  {d.statut === 'En attente' && <>
-                    <button aria-label="Accepter le devis" onClick={() => updateStatus(d.id, 'Accepté')} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Check className="h-3.5 w-3.5" /></button>
-                    <button aria-label="Refuser le devis" onClick={() => setRefuseTarget({ id: d.id, numero: d.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><X className="h-3.5 w-3.5" /></button>
-                  </>}
-                  {d.statut === 'Accepté' && <button aria-label="Convertir en facture" onClick={() => convertToInvoice(d)} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><ArrowRightLeft className="h-3.5 w-3.5" /></button>}
-                  <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: d.id, numero: d.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
-                </div>
+                <div className="mt-2.5"><RowActions actions={actionsFor(d)} subject={`le devis ${d.numero}`} /></div>
               </div>
             )) : (
               <div className="text-center py-10 text-muted-foreground">
@@ -235,17 +241,7 @@ export default function QuotesPage() {
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{d.validite_jours} jours</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={d.statut} /></td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <div className="flex gap-1">
-                        <button aria-label="Télécharger le PDF" onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: entreprise.data?.tva ?? 18, notes: d.notes, entreprise: entreprise.data }))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Partager" onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'devis', numero: d.numero, client: cliName(d.client_id), montant_ttc: d.montant_ttc, devise: entreprise.data?.devise, date: d.date_devis, pdfData: { type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: entreprise.data?.tva ?? 18, notes: d.notes, entreprise: entreprise.data } }))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Partager"><Share2 className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Modifier" onClick={() => openEdit(d)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Modifier"><Pencil className="h-3.5 w-3.5" /></button>
-                        {d.statut === 'En attente' && <>
-                          <button aria-label="Accepter le devis" onClick={() => updateStatus(d.id, 'Accepté')} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-success hover:text-success transition-all" title="Accepter"><Check className="h-3.5 w-3.5" /></button>
-                          <button aria-label="Refuser le devis" onClick={() => setRefuseTarget({ id: d.id, numero: d.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Refuser"><X className="h-3.5 w-3.5" /></button>
-                        </>}
-                        {d.statut === 'Accepté' && <button aria-label="Convertir en facture" onClick={() => convertToInvoice(d)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Convertir"><ArrowRightLeft className="h-3.5 w-3.5" /></button>}
-                        <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: d.id, numero: d.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>
-                      </div>
+                      <RowActions compact actions={actionsFor(d)} subject={`le devis ${d.numero}`} />
                     </td>
                   </tr>
                 )) : (

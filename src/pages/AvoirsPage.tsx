@@ -9,6 +9,10 @@ import { usePagination } from '@/hooks/usePagination';
 import { useDateFilter } from '@/hooks/useDateFilter';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { HelpTip } from '@/components/ux/HelpTip';
+import { RowActions, type RowAction } from '@/components/ux/RowActions';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { montantAvoirable, checkDocDate } from '@/lib/validation';
 import { downloadPdf } from '@/utils/generatePdf';
 import { useProGate } from '@/hooks/useProGate';
@@ -29,7 +33,7 @@ const defaultForm = {
 export default function AvoirsPage() {
   const { avoirs, factures, clients, entreprise, cliName, fmt } = useApp();
   const { limits, requirePro, proGate } = useProGate();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(defaultForm);
   const [articles, setArticles] = useState<ArticleLine[]>([{ nom: '', quantite: 1, prix_unitaire: 0 }]);
@@ -70,20 +74,26 @@ export default function AvoirsPage() {
   const removeArticle = (i: number) => setArticles(articles.filter((_, idx) => idx !== i));
   const addArticle = () => setArticles([...articles, { nom: '', quantite: 1, prix_unitaire: 0 }]);
 
+  const actionsFor = (a: typeof avoirs.data[0]): RowAction[] => [
+    { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(limits.canExportPdf, 'Export PDF', () => generateAvoirPdf(a)) },
+    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: a.id, numero: a.numero }) },
+  ];
+
   const save = async () => {
-    if (!form.facture_id) { toast.error('Sélectionnez la facture source'); return; }
+    clearFieldErrors();
+    if (!form.facture_id) { fieldError('Facture source', 'Choisissez la facture à corriger'); return; }
     const valid = articles.filter(a => a.nom);
-    if (!valid.length) { toast.error('Au moins un article requis'); return; }
+    if (!valid.length) { fieldError('Désignation', 'Ajoutez au moins un article à créditer'); return; }
     const fac = factures.data.find(f => f.id === form.facture_id);
-    if (valid.some(a => Number(a.quantite) <= 0 || Number(a.prix_unitaire) < 0)) { toast.error('Quantités et prix doivent être positifs'); return; }
-    if (!form.motif.trim()) { toast.error("Indiquez le motif de l'avoir (obligatoire)"); return; }
+    if (valid.some(a => Number(a.quantite) <= 0 || Number(a.prix_unitaire) < 0)) { fieldError('Qté', 'La quantité doit être supérieure à 0 et le prix positif'); return; }
+    if (!form.motif.trim()) { fieldError('Motif', "Indiquez le motif de l'avoir (retour, remise, erreur…)"); return; }
     const dateErr = checkDocDate(form.date_avoir, "La date de l'avoir", { notBefore: fac?.date_facture, notBeforeReason: `date de ${fac?.numero}` });
-    if (dateErr) { toast.error(dateErr); return; }
+    if (dateErr) { fieldError('Date', dateErr); return; }
     if (fac) {
       const plafond = montantAvoirable(Number(fac.montant_ttc) || 0, avoirs.data.filter(a => a.facture_id === fac.id));
-      if (totalTTC <= 0) { toast.error("Le montant de l'avoir doit être supérieur à 0"); return; }
+      if (totalTTC <= 0) { fieldError('Qté', "Le montant de l'avoir doit être supérieur à 0"); return; }
       if (totalTTC > plafond) {
-        toast.error(`L'avoir (${fmt(totalTTC)}) dépasse le montant encore créditable sur ${fac.numero} (${fmt(plafond)})`);
+        fieldError('Qté', `L'avoir (${fmt(totalTTC)}) dépasse ce qui reste créditable sur ${fac.numero} : ${fmt(plafond)}`);
         return;
       }
     }
@@ -170,10 +180,7 @@ export default function AvoirsPage() {
                   <span className="font-bold text-sm text-destructive">−{fmt(a.montant_ttc)}</span>
                 </div>
                 <div className="text-[10.5px] text-muted-foreground truncate">{cliName(a.client_id)} · {formatDate(a.date_avoir)} · Fact. {factureRef(a.facture_id) || '—'}</div>
-                <div className="flex gap-1 mt-2">
-                  <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateAvoirPdf(a))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><FileText className="h-3.5 w-3.5" /></button>
-                  <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: a.id, numero: a.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
-                </div>
+                <div className="mt-2.5"><RowActions actions={actionsFor(a)} subject={`le avoir ${a.numero}`} /></div>
               </div>
             )) : (
               <div className="text-center py-10 text-muted-foreground">
@@ -209,10 +216,7 @@ export default function AvoirsPage() {
                     <td className="px-3.5 py-3 text-sm font-bold text-destructive border-b border-border">−{fmt(a.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border truncate max-w-[200px] cell-wrap cell-sm" title={a.motif || undefined}>{a.motif || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <div className="flex gap-1">
-                        <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateAvoirPdf(a))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: a.id, numero: a.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>
-                      </div>
+                      <RowActions compact actions={actionsFor(a)} subject={`le avoir ${a.numero}`} />
                     </td>
                   </tr>
                 )) : (
@@ -233,7 +237,7 @@ export default function AvoirsPage() {
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouvel Avoir</DialogTitle>
+            <DialogTitle className="flex items-center gap-1.5">Nouvel avoir <HelpTip term="avoir" /></DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-4">
             <div className="flex flex-col gap-1.5">

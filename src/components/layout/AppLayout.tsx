@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { LayoutDashboard, FileText, ClipboardList, Users, Menu } from 'lucide-react';
 import AppSidebar from './AppSidebar';
 import NotificationBell from '@/components/NotificationBell';
+import { GlobalSearch } from '@/components/ux/GlobalSearch';
 import { useOverdueNotifications } from '@/hooks/useOverdueNotifications';
 
 const sectionTitles: Record<string, string> = {
@@ -36,6 +37,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="fixed top-0 left-0 right-0 h-[56px] bg-card border-b border-border flex items-center justify-between px-4 z-40 shadow-card lg:hidden pt-[env(safe-area-inset-top)]">
         <span className="font-black text-lg text-primary tracking-tight truncate">{sectionTitles[currentSection] || 'G-CRM'}</span>
         <div className="flex items-center gap-1.5">
+          <GlobalSearch compact />
           <NotificationBell />
           <button
             type="button"
@@ -51,6 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="lg:ml-[252px] flex-1 flex flex-col min-w-0 min-h-screen pt-[56px] lg:pt-0">
         <div className="hidden lg:flex h-14 bg-card border-b border-border items-center px-6 sticky top-0 z-30 gap-3 shadow-card shrink-0">
           <h2 className="font-extrabold text-base flex-1 text-foreground tracking-tight">{sectionTitles[currentSection]}</h2>
+          <GlobalSearch />
           <NotificationBell />
         </div>
 
