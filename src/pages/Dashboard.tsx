@@ -230,7 +230,7 @@ export default function Dashboard() {
             <h3 className="font-extrabold text-sm text-foreground">Factures récentes</h3>
             <button onClick={() => navigate('/factures')} className="text-[10.5px] text-primary font-semibold hover:underline">Voir tout →</button>
           </div>
-          <div className="lg:hidden">
+          <div className="2xl:hidden">
             {recentFacs.length ? recentFacs.map(f => (
               <div key={f.id} className="px-4 py-3 border-b border-border flex items-center justify-between" onClick={() => navigate('/factures')}>
                 <div className="min-w-0 flex-1">
@@ -246,7 +246,7 @@ export default function Dashboard() {
               <div className="text-center py-5 text-sm text-muted-foreground">Aucune facture</div>
             )}
           </div>
-          <div className="hidden lg:block overflow-x-auto">
+          <div className="hidden 2xl:block overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
@@ -259,7 +259,7 @@ export default function Dashboard() {
                 {recentFacs.length ? recentFacs.map(f => (
                   <tr key={f.id} className="hover:bg-background transition-colors cursor-pointer" onClick={() => navigate('/factures')}>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{f.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{cliName(f.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(f.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(f.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(f.date_facture)}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={f.statut} /></td>

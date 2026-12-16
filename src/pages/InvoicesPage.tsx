@@ -293,8 +293,8 @@ export default function InvoicesPage() {
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Nouvelle</button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
-            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none flex-1 min-w-[100px] max-w-[160px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
-            <select className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans" value={statFilter} onChange={e => setStatFilter(e.target.value)}>
+            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
+            <select className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans flex-1 min-w-0 sm:flex-none" value={statFilter} onChange={e => setStatFilter(e.target.value)}>
               <option value="">Tous statuts</option>
               <option>Payée</option>
               <option>Partielle</option>
@@ -308,7 +308,7 @@ export default function InvoicesPage() {
           </div>
         </div>
         {/* Mobile card view */}
-        <div className="lg:hidden">
+        <div className="xl:hidden">
           {factures.isLoading ? <TableSkeleton rows={5} cols={3} /> : (
             pagination.items.length ? pagination.items.map(f => (
               <div key={f.id} className="px-4 py-3 border-b border-border">
@@ -345,7 +345,7 @@ export default function InvoicesPage() {
         </div>
 
         {/* Desktop table */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="hidden xl:block overflow-x-auto">
           {factures.isLoading ? <TableSkeleton rows={5} cols={9} /> : (
             <table className="w-full border-collapse min-w-[700px]">
               <thead>
@@ -353,9 +353,9 @@ export default function InvoicesPage() {
                   <th className={thClass} onClick={() => toggleSort('numero')}>N°{sortIndicator('numero')}</th>
                   <th className={thClass}>Client</th>
                   <th className={thClass} onClick={() => toggleSort('montant_ttc')}>TTC{sortIndicator('montant_ttc')}</th>
-                  <th className={thClass} onClick={() => toggleSort('montant_regle')}>Réglé{sortIndicator('montant_regle')}</th>
+                  <th className={`${thClass} hidden 2xl:table-cell`} onClick={() => toggleSort('montant_regle')}>Réglé{sortIndicator('montant_regle')}</th>
                   <th className={thClass}>Reste</th>
-                  <th className={thClass}>Paiement</th>
+                  <th className={`${thClass} hidden 2xl:table-cell`}>Paiement</th>
                   <th className={thClass} onClick={() => toggleSort('date_facture')}>Date{sortIndicator('date_facture')}</th>
                   <th className={thClass} onClick={() => toggleSort('statut')}>Statut{sortIndicator('statut')}</th>
                   <th className="px-3.5 py-2.5 text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider text-left border-b border-border bg-background">Actions</th>
@@ -365,13 +365,13 @@ export default function InvoicesPage() {
                 {pagination.items.length ? pagination.items.map(f => (
                   <tr key={f.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{f.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{cliName(f.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(f.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(f.montant_ttc)}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{fmt(f.montant_regle)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border hidden 2xl:table-cell">{fmt(f.montant_regle)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold border-b border-border">
                       <span className={montantDu(f) - f.montant_regle > 0 ? 'text-destructive' : 'text-success'}>{fmt(montantDu(f) - f.montant_regle)}</span>
                     </td>
-                    <td className="px-3.5 py-3 text-sm border-b border-border"><PayBadge mode={f.mode_paiement || ''} /></td>
+                    <td className="px-3.5 py-3 text-sm border-b border-border hidden 2xl:table-cell"><PayBadge mode={f.mode_paiement || ''} /></td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(f.date_facture)}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={f.statut} /></td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">

@@ -13,7 +13,7 @@ const monthLabels: Record<string, string> = {
 export function DateFilter({ month, setMonth, availableMonths }: DateFilterProps) {
   return (
     <select
-      className="bg-background border-[1.5px] border-border rounded-lg py-1 px-2 text-xs text-foreground outline-none font-sans"
+      className="bg-background border-[1.5px] border-border rounded-lg py-1 px-2 text-xs text-foreground outline-none font-sans flex-1 min-w-0 sm:flex-none"
       value={month}
       onChange={e => setMonth(e.target.value)}
     >

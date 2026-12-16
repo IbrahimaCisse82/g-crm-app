@@ -158,8 +158,8 @@ export default function QuotesPage() {
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Nouveau</button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
-            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none flex-1 min-w-[100px] max-w-[160px] font-sans placeholder:text-muted-foreground focus:border-primary" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
-            <select className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans" value={statFilter} onChange={e => setStatFilter(e.target.value)}>
+            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px] font-sans placeholder:text-muted-foreground focus:border-primary" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
+            <select className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans flex-1 min-w-0 sm:flex-none" value={statFilter} onChange={e => setStatFilter(e.target.value)}>
               <option value="">Tous statuts</option>
               <option>En attente</option>
               <option>Accepté</option>
@@ -172,7 +172,7 @@ export default function QuotesPage() {
           </div>
         </div>
         {/* Mobile */}
-        <div className="lg:hidden">
+        <div className="xl:hidden">
           {devis.isLoading ? <TableSkeleton rows={5} cols={3} /> : (
             pagination.items.length ? pagination.items.map(d => (
               <div key={d.id} className="px-4 py-3 border-b border-border">
@@ -206,7 +206,7 @@ export default function QuotesPage() {
         </div>
 
         {/* Desktop */}
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="hidden xl:block overflow-x-auto">
           {devis.isLoading ? <TableSkeleton rows={5} cols={7} /> : (
             <table className="w-full border-collapse min-w-[700px]">
               <thead>
@@ -224,7 +224,7 @@ export default function QuotesPage() {
                 {pagination.items.length ? pagination.items.map(d => (
                   <tr key={d.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{d.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{cliName(d.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(d.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(d.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(d.date_devis)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{d.validite_jours} jours</td>

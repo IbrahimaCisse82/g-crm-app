@@ -177,3 +177,15 @@
   [role="alertdialog"] button { min-height: 40px; }
   .app-content button[title]:not([role="switch"]), [role="dialog"] button[title] { min-width: 40px; display: inline-flex; align-items: center; justify-content: center; }
 }
+
+/* ── Tableaux de données ─────────────────────────────────────────────
+   Une ligne = une hauteur : les valeurs (n°, montants, dates, statuts)
+   ne se coupent jamais ; seules les colonnes de texte libre (client,
+   libellé, motif…) marquées .cell-wrap passent à la ligne. */
+table { font-variant-numeric: tabular-nums; }
+.app-content th, .app-content td { white-space: nowrap; vertical-align: middle; }
+.app-content th.cell-wrap, .app-content td.cell-wrap { white-space: normal; min-width: 9rem; overflow-wrap: anywhere; }
+
+/* Rangée défilante sans barre visible (filtres du journal sur mobile) */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

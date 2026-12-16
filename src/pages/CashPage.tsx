@@ -163,35 +163,35 @@ export default function CashPage() {
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  {['Compte', 'Mode(s)', 'Solde'].map(h => (
-                    <th key={h} className="px-3.5 py-2.5 text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider text-left border-b border-border bg-background">{h}</th>
-                  ))}
+                  <th className="px-3.5 py-2.5 text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider text-left border-b border-border bg-background">Compte</th>
+                  <th className="hidden sm:table-cell px-3.5 py-2.5 text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider text-left border-b border-border bg-background">Mode(s)</th>
+                  <th className="px-3.5 py-2.5 text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider text-right border-b border-border bg-background">Solde</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="hover:bg-background">
-                  <td className="px-3.5 py-3 text-sm font-bold border-b border-border flex items-center gap-1.5"><Banknote className="h-4 w-4" /> Caisse</td>
-                  <td className="px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border">Espèce</td>
-                  <td className={`px-3.5 py-3 text-sm font-bold border-b border-border ${soldeCaisse >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(soldeCaisse)}</td>
+                  <td className="px-3.5 py-3 text-sm font-bold border-b border-border cell-wrap"><span className="inline-flex items-center gap-1.5"><Banknote className="h-4 w-4" /> Caisse</span><span className="sm:hidden block text-[11.5px] font-normal text-muted-foreground mt-0.5">Espèce</span></td>
+                  <td className="hidden sm:table-cell px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border cell-wrap">Espèce</td>
+                  <td className={`px-3.5 py-3 text-sm font-bold border-b border-border text-right ${soldeCaisse >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(soldeCaisse)}</td>
                 </tr>
                 {mmCards.map(({ mm, sol }) => (
                   <tr key={mm.id} className="hover:bg-background">
-                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border"><span className="flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {mm.operateur}</span></td>
-                    <td className="px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border">Mobile Money</td>
-                    <td className={`px-3.5 py-3 text-sm font-bold border-b border-border ${sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(sol)}</td>
+                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border cell-wrap"><span className="inline-flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {mm.operateur}</span><span className="sm:hidden block text-[11.5px] font-normal text-muted-foreground mt-0.5">Mobile Money</span></td>
+                  <td className="hidden sm:table-cell px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border cell-wrap">Mobile Money</td>
+                  <td className={`px-3.5 py-3 text-sm font-bold border-b border-border text-right ${sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(sol)}</td>
                   </tr>
                 ))}
                 {nonRattaches.map(o => (
                   <tr key={'orphan-' + o.operateur} className="hover:bg-background">
-                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border"><span className="flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {o.operateur}</span></td>
-                    <td className="px-3.5 py-3 text-xs text-muted-foreground border-b border-border">Mobile Money · sans compte créé</td>
-                    <td className={`px-3.5 py-3 text-sm font-bold border-b border-border ${o.sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(o.sol)}</td>
+                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border cell-wrap"><span className="inline-flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {o.operateur}</span><span className="sm:hidden block text-[11.5px] font-normal text-muted-foreground mt-0.5">Mobile Money · sans compte créé</span></td>
+                  <td className="hidden sm:table-cell px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border cell-wrap">Mobile Money · sans compte créé</td>
+                  <td className={`px-3.5 py-3 text-sm font-bold border-b border-border text-right ${o.sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(o.sol)}</td>
                   </tr>
                 ))}
                 <tr className="hover:bg-background">
-                  <td className="px-3.5 py-3 text-sm font-bold border-b border-border flex items-center gap-1.5"><Landmark className="h-4 w-4" /> Banque</td>
-                  <td className="px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border">Virement / Chèque</td>
-                  <td className={`px-3.5 py-3 text-sm font-bold border-b border-border ${soldeBanque >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(soldeBanque)}</td>
+                  <td className="px-3.5 py-3 text-sm font-bold border-b border-border cell-wrap"><span className="inline-flex items-center gap-1.5"><Landmark className="h-4 w-4" /> Banque</span><span className="sm:hidden block text-[11.5px] font-normal text-muted-foreground mt-0.5">Virement / Chèque</span></td>
+                  <td className="hidden sm:table-cell px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border cell-wrap">Virement / Chèque</td>
+                  <td className={`px-3.5 py-3 text-sm font-bold border-b border-border text-right ${soldeBanque >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(soldeBanque)}</td>
                 </tr>
               </tbody>
             </table>
