@@ -9,6 +9,8 @@ import { usePagination } from '@/hooks/usePagination';
 import { useDateFilter } from '@/hooks/useDateFilter';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { isWholeFcfa, checkDocDate } from '@/lib/validation';
+import { montantDu } from '@/lib/fiscal';
 import { downloadPdf } from '@/utils/generatePdf';
 import { useProGate } from '@/hooks/useProGate';
 import { formatDate } from '@/lib/formatDate';
@@ -50,6 +52,17 @@ export default function RecusPage() {
     if (!form.client_id || !form.montant || form.montant <= 0) {
       toast.error('Sélectionnez un client et un montant valide');
       return;
+    }
+    if (!isWholeFcfa(Number(form.montant))) { toast.error('Le montant doit être un nombre entier de FCFA'); return; }
+    const dateErr = checkDocDate(form.date_recu, 'La date du reçu');
+    if (dateErr) { toast.error(dateErr); return; }
+    if (form.facture_id) {
+      const fac = factures.data.find(f => f.id === form.facture_id);
+      if (fac) {
+        if (fac.client_id && fac.client_id !== form.client_id) { toast.error(`${fac.numero} appartient à un autre client`); return; }
+        const du = montantDu(fac);
+        if (Number(form.montant) > du) { toast.error(`Le reçu (${fmt(Number(form.montant))}) dépasse le net à payer de ${fac.numero} (${fmt(du)})`); return; }
+      }
     }
     setSaving(true);
     try {

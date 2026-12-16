@@ -36,6 +36,7 @@ export function usePayment() {
   };
 
   const submitPayment = async ({ factureId, amount, mode_paiement, date_operation }: PaymentParams): Promise<PaymentResult> => {
+    if (!Number.isInteger(amount) || amount < 1) throw new Error('Montant invalide : saisissez un nombre entier de FCFA (au moins 1)');
     const date = date_operation || new Date().toISOString().slice(0, 10);
 
     const { data, error } = await supabase.rpc('record_payment', {

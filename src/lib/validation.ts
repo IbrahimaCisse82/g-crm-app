@@ -21,3 +21,55 @@ export function montantAvoirable(
   const deja = avoirsExistants.reduce((s, a) => s + (Number(a.montant_ttc) || 0), 0);
   return Math.max(0, Math.round(factureTTC - deja));
 }
+
+/** Date du jour (fuseau de l'utilisateur) au format AAAA-MM-JJ. */
+export function todayISO(now: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+const frDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Montant en FCFA : entier, au moins 1. */
+export function isWholeFcfa(n: number): boolean {
+  return Number.isFinite(n) && Number.isInteger(n) && n >= 1;
+}
+
+/**
+ * Contrôle d'une date de pièce : obligatoire, jamais dans le futur, et jamais antérieure
+ * à une date plancher (dernière facture émise, date de la facture d'origine…).
+ * Renvoie le message d'erreur, ou null si la date est valable.
+ */
+export function checkDocDate(
+  date: string | null | undefined,
+  label: string,
+  opts: { notBefore?: string | null; notBeforeReason?: string; today?: string } = {},
+): string | null {
+  if (!date) return `${label} obligatoire`;
+  const today = opts.today ?? todayISO();
+  if (date > today) return `${label} ne peut pas être dans le futur`;
+  if (opts.notBefore && date < opts.notBefore) {
+    return `${label} ne peut pas être antérieure au ${frDate(opts.notBefore)}${opts.notBeforeReason ? ` (${opts.notBeforeReason})` : ''}`;
+  }
+  return null;
+}
+
+/** Plus grande date d'une liste (pour la chronologie des factures). */
+export function maxDate(dates: (string | null | undefined)[]): string | null {
+  return dates.filter(Boolean).sort().pop() ?? null;
+}
+
+export const MODES_MOBILE_MONEY = ['Wave', 'Orange Money', 'Yas Money', 'Free Money', 'Mobile Money'];
+
+/** Disponible sur le support de paiement d'une dépense (caisse, banque ou Mobile Money). */
+export function soldeDisponible(
+  t: { caisse: { solde: number }; banque: { solde: number }; mobileMoney: number },
+  mode: string,
+): { solde: number; support: string } {
+  if (mode === 'Espèce') return { solde: t.caisse.solde, support: 'la caisse' };
+  if (mode === 'Virement' || mode === 'Chèque') return { solde: t.banque.solde, support: 'la banque' };
+  return { solde: t.mobileMoney, support: 'Mobile Money' };
+}
+
+/** Deux numéros identiques une fois les espaces, points et tirets retirés. */
+export const sameNumber = (a: string, b: string) => a.replace(/\D/g, '') === b.replace(/\D/g, '');
