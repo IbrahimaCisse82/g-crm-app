@@ -10,6 +10,7 @@ import { usePagination } from '@/hooks/usePagination';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { isValidEmail, isValidPhone } from '@/lib/validation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
 import { resolveCountry } from '@/lib/fiscal';
@@ -58,6 +59,8 @@ export default function ClientsPage() {
 
   const save = async () => {
     if (!form.prenom && !form.nom) { toast.error('Renseignez au moins le prénom ou le nom'); return; }
+    if (!isValidEmail(form.email)) { toast.error('Adresse e-mail invalide (ex. nom@domaine.com)'); return; }
+    if (form.telephone && !isValidPhone(form.telephone)) { toast.error('Numéro de téléphone invalide (au moins 8 chiffres)'); return; }
     try {
       if (editId) await clients.update(editId, form);
       else await clients.add(form);

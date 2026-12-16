@@ -268,9 +268,12 @@ export default function InvoicesPage() {
     try {
       const result = await processPayment({ factureId: payTarget.id, amount, mode_paiement: payMode });
       toast.success(result.isFullyPaid ? 'Facture entièrement payée' : `Paiement partiel de ${fmt(amount)} enregistré`);
-    } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
+      setPayTarget(null);
+    } catch (e: unknown) {
+      // La fenêtre reste ouverte : l'utilisateur corrige le montant sans tout ressaisir
+      toast.error(errorMessage(e, 'Erreur'));
+    }
     setSaving(false);
-    setPayTarget(null);
   };
 
   const handleExport = () => {
