@@ -190,3 +190,9 @@ table { font-variant-numeric: tabular-nums; }
 /* Rangée défilante sans barre visible (filtres du journal sur mobile) */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Portables 1280–1535 px : tableaux plus compacts pour que toutes les colonnes tiennent sans défilement */
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .app-content th, .app-content td { padding-left: 0.625rem !important; padding-right: 0.625rem !important; }
+  .app-content th.cell-wrap, .app-content td.cell-wrap { max-width: 12rem; }
+}
