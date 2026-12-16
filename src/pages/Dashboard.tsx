@@ -10,12 +10,19 @@ import {
   LineChart, Line, CartesianGrid,
 } from 'recharts';
 
+/** Légende des graphiques en anneau : « Wave · 42 % » (pas d'étiquettes qui se chevauchent). */
+function legendPct(data: { name: string; value: number }[], name: string): string {
+  const total = data.reduce((s, d) => s + (d.value || 0), 0);
+  const d = data.find(x => x.name === name);
+  return total && d ? `${name} · ${Math.round((d.value / total) * 100)}\u00A0%` : name;
+}
+
 function StatCard({ icon: Icon, value, label, sub, subIcon: SubIcon }: { icon: React.ElementType; value: string; label: string; sub?: string; subIcon?: React.ElementType }) {
   return (
     <div className="bg-card border border-border rounded-xl p-3 lg:p-[18px] relative overflow-hidden shadow-card hover:-translate-y-px hover:shadow-elevated hover:border-primary/25 transition-all cursor-default">
       <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-secondary" />
       <div className="text-xl lg:text-[26px] mb-1 lg:mb-2 text-primary"><Icon className="h-6 w-6 lg:h-7 lg:w-7" /></div>
-      <div className="font-black text-sm lg:text-2xl text-foreground truncate">{value}</div>
+      <div className="font-black text-sm lg:text-xl 2xl:text-2xl text-foreground whitespace-nowrap tabular-nums truncate" title={value}>{value}</div>
       <div className="text-[10px] lg:text-[11px] text-muted-foreground mt-0.5 truncate">{label}</div>
       {sub && <div className="text-[10px] lg:text-[10.5px] text-accent mt-0.5 lg:mt-1 truncate flex items-center gap-1">{SubIcon && <SubIcon className="h-3 w-3" />}{sub}</div>}
     </div>
@@ -145,11 +152,11 @@ export default function Dashboard() {
             {pieData.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} paddingAngle={3} dataKey="value" nameKey="name" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false} style={{ fontSize: 10 }}>
+                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} paddingAngle={3} dataKey="value" nameKey="name">
                     {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
                   <Tooltip formatter={(v: number) => fmtTooltip(v)} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend wrapperStyle={{ fontSize: 12, lineHeight: "20px" }} iconType="circle" iconSize={8} formatter={(value: string) => legendPct(pieData, value)} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -189,11 +196,11 @@ export default function Dashboard() {
             {catPieData.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={catPieData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} paddingAngle={3} dataKey="value" nameKey="name" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false} style={{ fontSize: 10 }}>
+                  <Pie data={catPieData} cx="50%" cy="50%" innerRadius={45} outerRadius={75} paddingAngle={3} dataKey="value" nameKey="name">
                     {catPieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
                   <Tooltip formatter={(v: number) => fmtTooltip(v)} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend wrapperStyle={{ fontSize: 12, lineHeight: "20px" }} iconType="circle" iconSize={8} formatter={(value: string) => legendPct(catPieData, value)} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
