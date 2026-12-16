@@ -9,7 +9,12 @@ import { usePagination } from '@/hooks/usePagination';
 import { useDateFilter } from '@/hooks/useDateFilter';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { HelpTip } from '@/components/ux/HelpTip';
+import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { isWholeFcfa, checkDocDate } from '@/lib/validation';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
+import { usePayment } from '@/hooks/usePayment';
 import { montantDu } from '@/lib/fiscal';
 import { downloadPdf } from '@/utils/generatePdf';
 import { useProGate } from '@/hooks/useProGate';
@@ -30,9 +35,13 @@ const defaultForm = {
 };
 
 export default function RecusPage() {
-  const { recus, clients, factures, entreprise, cliName, fmt } = useApp();
+  const { recus, clients, factures, entreprise, journal, cliName, fmt } = useApp();
+  const { submitPayment } = usePayment();
+  // Factures encore à encaisser (reste dû > 0)
+  const resteDu = (f: typeof factures.data[0]) => Math.max(0, montantDu(f) - (f.montant_regle || 0));
+  const aEncaisser = factures.data.filter(f => f.statut !== 'Annulée' && resteDu(f) > 0);
   const { limits, requirePro, proGate } = useProGate();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(defaultForm);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; numero: string } | null>(null);
@@ -48,38 +57,53 @@ export default function RecusPage() {
 
   const openNew = () => { setForm(defaultForm); setShowModal(true); };
 
+  const actionsFor = (r: typeof recus.data[0]): RowAction[] => [
+    { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r)) },
+    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: r.id, numero: r.numero }) },
+  ];
+
   const save = async () => {
-    if (!form.client_id || !form.montant || form.montant <= 0) {
-      toast.error('Sélectionnez un client et un montant valide');
-      return;
-    }
-    if (!isWholeFcfa(Number(form.montant))) { toast.error('Le montant doit être un nombre entier de FCFA'); return; }
-    const dateErr = checkDocDate(form.date_recu, 'La date du reçu');
-    if (dateErr) { toast.error(dateErr); return; }
-    if (form.facture_id) {
-      const fac = factures.data.find(f => f.id === form.facture_id);
-      if (fac) {
-        if (fac.client_id && fac.client_id !== form.client_id) { toast.error(`${fac.numero} appartient à un autre client`); return; }
-        const du = montantDu(fac);
-        if (Number(form.montant) > du) { toast.error(`Le reçu (${fmt(Number(form.montant))}) dépasse le net à payer de ${fac.numero} (${fmt(du)})`); return; }
-      }
+    clearFieldErrors();
+    if (!form.client_id) { fieldError('Client', 'Choisissez le client qui a payé'); return; }
+    if (!isWholeFcfa(Number(form.montant))) { fieldError('Montant', 'Saisissez un montant entier en FCFA (au moins 1)'); return; }
+    const dateErr = checkDocDate(form.date_recu, 'La date');
+    if (dateErr) { fieldError('Date', dateErr); return; }
+    const fac = form.facture_id ? factures.data.find(f => f.id === form.facture_id) : null;
+    if (fac) {
+      if (fac.client_id && fac.client_id !== form.client_id) { fieldError('Facture', `${fac.numero} appartient à un autre client`); return; }
+      if (Number(form.montant) > resteDu(fac)) { fieldError('Montant', `Il reste ${fmt(resteDu(fac))} à encaisser sur ${fac.numero}`); return; }
     }
     setSaving(true);
     try {
-      // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
-        const numero = '';
-      await recus.add({
-        numero,
-        client_id: form.client_id,
-        facture_id: form.facture_id || null,
-        date_recu: form.date_recu,
-        montant: form.montant,
-        mode_paiement: form.mode_paiement,
-        reference: form.reference || '',
-        description: form.description || '',
-        notes: form.notes || '',
-      });
-      toast.success('Reçu créé');
+      if (fac) {
+        // Encaissement d'une facture : paiement + écriture au journal + reçu, en une seule action
+        const res = await submitPayment({ factureId: fac.id, amount: Number(form.montant), mode_paiement: form.mode_paiement, date_operation: form.date_recu, reference: form.reference });
+        toast.success(`${fmt(Number(form.montant))} encaissés sur ${fac.numero}${res.recuNumero ? ` — reçu ${res.recuNumero} émis` : ''}`);
+      } else {
+        // Encaissement sans facture (acompte, vente au comptoir) : reçu + recette dans la trésorerie
+        await recus.add({
+          numero: '',
+          client_id: form.client_id,
+          facture_id: null,
+          date_recu: form.date_recu,
+          montant: Number(form.montant),
+          mode_paiement: form.mode_paiement,
+          reference: form.reference || '',
+          description: form.description || '',
+          notes: form.notes || '',
+        });
+        await journal.add({
+          libelle: `Encaissement ${cliName(form.client_id)}${form.description ? ' — ' + form.description : ''}`.slice(0, 200),
+          type: 'Recette',
+          montant: Number(form.montant),
+          mode_paiement: form.mode_paiement,
+          compte: '',
+          date_operation: form.date_recu,
+          categorie: 'Encaissement divers',
+          facture_id: null,
+        } as never);
+        toast.success(`Reçu émis et ${fmt(Number(form.montant))} ajoutés à la trésorerie`);
+      }
       setShowModal(false);
     } catch (e: unknown) {
       toast.error(errorMessage(e, 'Erreur'));
@@ -132,13 +156,13 @@ export default function RecusPage() {
         <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center justify-between mb-2">
             <h3 className="font-extrabold text-sm text-foreground">Reçus ({filtered.length})</h3>
-            <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Nouveau</button>
+            <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Encaisser</button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
             <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px]" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
             <DateFilter month={month} setMonth={setMonth} availableMonths={availableMonths} />
             <button aria-label="Exporter CSV" onClick={handleExport} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
-            <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">＋ Nouveau</button>
+            <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">＋ Encaisser</button>
           </div>
         </div>
 
@@ -152,10 +176,7 @@ export default function RecusPage() {
                   <span className="font-bold text-sm text-success">{fmt(r.montant)}</span>
                 </div>
                 <div className="text-[10.5px] text-muted-foreground truncate">{cliName(r.client_id)} · {formatDate(r.date_recu)} · {r.mode_paiement}</div>
-                <div className="flex gap-1 mt-2">
-                  <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><FileText className="h-3.5 w-3.5" /></button>
-                  <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: r.id, numero: r.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
-                </div>
+                <div className="mt-2.5"><RowActions actions={actionsFor(r)} subject={`le reçu ${r.numero}`} /></div>
               </div>
             )) : (
               <div className="text-center py-10 text-muted-foreground">
@@ -191,10 +212,7 @@ export default function RecusPage() {
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{r.mode_paiement}</td>
                     <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border">{r.reference || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <div className="flex gap-1">
-                        <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: r.id, numero: r.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>
-                      </div>
+                      <RowActions compact actions={actionsFor(r)} subject={`le reçu ${r.numero}`} />
                     </td>
                   </tr>
                 )) : (
@@ -215,7 +233,8 @@ export default function RecusPage() {
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouveau Reçu</DialogTitle>
+            <DialogTitle className="flex items-center gap-1.5">Encaisser un paiement <HelpTip term="recu" /></DialogTitle>
+            <p className="text-[13px] text-muted-foreground leading-snug">Le reçu est émis automatiquement, la facture et la trésorerie sont mises à jour.</p>
           </DialogHeader>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             <div className="flex flex-col gap-1.5">
@@ -223,6 +242,16 @@ export default function RecusPage() {
               <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none focus:border-primary" value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })}>
                 <option value="">— Sélectionner —</option>
                 {clients.data.map(c => <option key={c.id} value={c.id}>{c.prenom} {c.nom}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Facture à encaisser</label>
+              <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.facture_id} onChange={e => {
+                const f = factures.data.find(x => x.id === e.target.value);
+                setForm({ ...form, facture_id: e.target.value, client_id: f?.client_id || form.client_id, montant: f ? resteDu(f) : form.montant });
+              }}>
+                <option value="">— Aucune (acompte, vente au comptoir) —</option>
+                {aEncaisser.filter(f => !form.client_id || f.client_id === form.client_id).map(f => <option key={f.id} value={f.id}>{f.numero} — reste {fmt(resteDu(f))}</option>)}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -240,13 +269,6 @@ export default function RecusPage() {
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Facture liée (optionnel)</label>
-              <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.facture_id} onChange={e => setForm({ ...form, facture_id: e.target.value })}>
-                <option value="">— Aucune —</option>
-                {factures.data.filter(f => !form.client_id || f.client_id === form.client_id).map(f => <option key={f.id} value={f.id}>{f.numero}</option>)}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Référence transaction</label>
               <input className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.reference} onChange={e => setForm({ ...form, reference: e.target.value })} />
             </div>
@@ -258,7 +280,7 @@ export default function RecusPage() {
           <DialogFooter>
             <button onClick={() => setShowModal(false)} className="bg-card border-[1.5px] border-border text-muted-foreground py-2 px-4 rounded-lg text-xs font-bold">Annuler</button>
             <button onClick={save} disabled={saving} className="gradient-primary text-primary-foreground border-none py-2 px-4 rounded-lg text-xs font-bold shadow-primary disabled:opacity-60 flex items-center gap-1.5">
-              {saving ? 'Enregistrement...' : <><Save className="h-3.5 w-3.5" /> Enregistrer</>}
+              {saving ? 'Encaissement…' : <><Save className="h-3.5 w-3.5" /> Enregistrer</>}
             </button>
           </DialogFooter>
         </DialogContent>

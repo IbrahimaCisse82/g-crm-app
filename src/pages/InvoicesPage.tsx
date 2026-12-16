@@ -11,9 +11,13 @@ import { useDateFilter } from '@/hooks/useDateFilter';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { HelpTip } from '@/components/ux/HelpTip';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { checkDocDate, maxDate, todayISO } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { PdfPreview } from '@/components/PdfPreview';
+import { RowActions, type RowAction } from '@/components/ux/RowActions';
 
 import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
@@ -46,11 +50,13 @@ export default function InvoicesPage() {
   const isLocked = (f: typeof factures.data[0]) => (f.montant_regle || 0) > 0 || avoirs.data.some(a => a.facture_id === f.id) || f.statut === 'Payée';
   const { limits: proLimits, requirePro, proGate } = useProGate();
   const triggerRef = useRef(createModalTrigger);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [statFilter, setStatFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
   // Aperçu PDF ouvert par défaut sur grand écran seulement (sur téléphone il rallongeait le formulaire)
+  // Champs avancés repliés : ouverts d'office s'ils sont déjà remplis
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [showPreview, setShowPreview] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
 
   const [editId, setEditId] = useState<string | null>(null);
@@ -87,6 +93,7 @@ export default function InvoicesPage() {
   const { totalHT, totalTVA, totalTTC, montantRetenue, netAPayer } = computeDocumentTotals(articles, tva, retenuePct);
 
   const openNew = useCallback(() => {
+    setAdvancedOpen(false);
     // Free plan: limit invoices per month
     const now = new Date();
     const monthCount = factures.data.filter(f => {
@@ -110,6 +117,7 @@ export default function InvoicesPage() {
   const openEdit = (f: typeof factures.data[0]) => {
     if (isLocked(f)) { toast.error(`${f.numero} a déjà reçu un paiement ou un avoir : corrigez-la par un avoir.`); return; }
     setEditId(f.id);
+    setAdvancedOpen(!!(f.date_livraison || f.conditions_paiement || f.notes));
     const arts = Array.isArray(f.articles) ? (f.articles as unknown as ArticleLine[]).map(a => ({
       nom: a.nom || '', quantite: a.quantite || 1, prix_unitaire: a.prix_unitaire || 0,
       tva_pct: typeof a.tva_pct === 'number' ? a.tva_pct : undefined,
@@ -145,19 +153,21 @@ export default function InvoicesPage() {
   };
 
   const save = async () => {
-    if (!form.client_id || articles.every(a => !a.nom)) { toast.error('Sélectionnez un client et au moins un article'); return; }
-    if (form.date_echeance && form.date_echeance < form.date_facture) { toast.error("La date d'échéance doit être après la date de facture"); return; }
+    clearFieldErrors();
+    if (!form.client_id) { fieldError('Client', 'Choisissez le client'); return; }
+    if (articles.every(a => !a.nom?.trim())) { fieldError('Désignation', 'Ajoutez au moins un article (désignation)'); return; }
+    if (form.date_echeance && form.date_echeance < form.date_facture) { fieldError('Date échéance', "L'échéance doit être après la date de facture"); return; }
     const validArticles = articles.filter(a => a.nom);
-    if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { toast.error('Vérifiez les quantités et prix des articles'); return; }
+    if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { fieldError('Qté', 'La quantité doit être supérieure à 0 et le prix positif'); return; }
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
       computeDocumentTotals(validArticles, tva, retenuePct);
-    if (ttc <= 0) { toast.error('Le montant de la facture doit être supérieur à 0'); return; }
+    if (ttc <= 0) { fieldError('Prix HT', 'Le montant de la facture doit être supérieur à 0 : indiquez un prix'); return; }
     // Chronologie : une facture ne peut être ni future, ni antérieure à la dernière facture émise
     // (une ancienne facture datée par erreur dans le futur ne bloque pas les suivantes)
     const derniere = maxDate(factures.data.filter(f => f.id !== editId && f.date_facture <= todayISO()).map(f => f.date_facture));
     const dateErr = checkDocDate(form.date_facture, 'La date de facture', { notBefore: editId ? null : derniere, notBeforeReason: 'date de la dernière facture émise' });
-    if (dateErr) { toast.error(dateErr); return; }
+    if (dateErr) { fieldError('Date facture', dateErr); return; }
     const extra = {
       retenue_source_pct: retenuePct,
       montant_retenue: retenue,
@@ -263,6 +273,14 @@ export default function InvoicesPage() {
     setDeleteTarget(null);
   };
 
+  const actionsFor = (f: typeof factures.data[0]): RowAction[] => [
+    { label: 'Encaisser', icon: CreditCard, primary: true, onClick: () => openPayModal(f), hidden: !(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') },
+    { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f))) },
+    { label: 'Partager', icon: Share2, onClick: () => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) })) },
+    { label: 'Modifier', icon: Pencil, onClick: () => openEdit(f), hidden: isLocked(f) },
+    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: f.id, numero: f.numero }), hidden: f.statut === 'Payée' || (f.montant_regle || 0) > 0 },
+  ];
+
   const openPayModal = (f: typeof factures.data[0]) => {
     setPayTarget(f);
     setPayAmount(String(montantDu(f) - (f.montant_regle || 0)));
@@ -274,10 +292,14 @@ export default function InvoicesPage() {
   const submitPayment = async () => {
     if (!payTarget) return;
     const amount = Number(payAmount);
+    clearFieldErrors();
+    const reste = Math.max(0, montantDu(payTarget) - (payTarget.montant_regle || 0));
+    if (!Number.isInteger(amount) || amount < 1) { fieldError('Montant du paiement', 'Saisissez un montant entier en FCFA (au moins 1)'); return; }
+    if (amount > reste) { fieldError('Montant du paiement', `Il ne reste que ${fmt(reste)} à encaisser`); return; }
     setSaving(true);
     try {
       const result = await processPayment({ factureId: payTarget.id, amount, mode_paiement: payMode });
-      toast.success(result.isFullyPaid ? 'Facture entièrement payée' : `Paiement partiel de ${fmt(amount)} enregistré`);
+      toast.success(`${result.isFullyPaid ? 'Facture entièrement payée' : `Paiement partiel de ${fmt(amount)} enregistré`}${result.recuNumero ? ` — reçu ${result.recuNumero} émis` : ''}`);
       setPayTarget(null);
     } catch (e: unknown) {
       // La fenêtre reste ouverte : l'utilisateur corrige le montant sans tout ressaisir
@@ -335,15 +357,7 @@ export default function InvoicesPage() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 mt-2.5">
-                  {(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') && (
-                    <button onClick={() => openPayModal(f)} className="gradient-primary text-primary-foreground h-10 px-3 rounded-lg text-sm font-bold inline-flex items-center gap-1.5"><CreditCard className="h-4 w-4" /> Encaisser</button>
-                  )}
-                  <button onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f)))} aria-label={`PDF de la facture ${f.numero}`} title="PDF" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><FileText className="h-4 w-4" /></button>
-                  <button onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) }))} aria-label={`Partager la facture ${f.numero}`} title="Partager" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Share2 className="h-4 w-4" /></button>
-                  {!isLocked(f) && <button onClick={() => openEdit(f)} aria-label={`Modifier la facture ${f.numero}`} title="Modifier" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Pencil className="h-4 w-4" /></button>}
-                  {f.statut !== 'Payée' && <button onClick={() => setDeleteTarget({ id: f.id, numero: f.numero })} aria-label={`Supprimer la facture ${f.numero}`} title="Supprimer" className="ml-auto bg-background border border-border text-destructive/80 w-10 h-10 inline-flex items-center justify-center rounded-lg"><Trash2 className="h-4 w-4" /></button>}
-                </div>
+                <div className="mt-2.5"><RowActions actions={actionsFor(f)} subject={`la facture ${f.numero}`} /></div>
               </div>
             )) : (
               <div className="text-center py-10 text-muted-foreground">
@@ -385,13 +399,7 @@ export default function InvoicesPage() {
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(f.date_facture)}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={f.statut} /></td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <div className="flex gap-1">
-                        <button onClick={() => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f)))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) }))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Partager"><Share2 className="h-3.5 w-3.5" /></button>
-                        {!isLocked(f) && <button onClick={() => openEdit(f)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="Modifier"><Pencil className="h-3.5 w-3.5" /></button>}
-                        {(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') && <button onClick={() => openPayModal(f)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-success hover:text-success transition-all" title="Paiement"><CreditCard className="h-3.5 w-3.5" /></button>}
-                        {f.statut !== 'Payée' && <button onClick={() => setDeleteTarget({ id: f.id, numero: f.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>}
-                      </div>
+                      <RowActions compact actions={actionsFor(f)} subject={`la facture ${f.numero}`} />
                     </td>
                   </tr>
                 )) : (
@@ -423,7 +431,7 @@ export default function InvoicesPage() {
                 {montantDu(payTarget) < payTarget.montant_ttc && (
                   <>
                     <div className="flex justify-between text-xs mb-1 text-amber-600"><span>Retenue à la source ({Number(payTarget.retenue_source_pct) || 0}%)</span><span className="font-bold">− {fmt(payTarget.montant_ttc - montantDu(payTarget))}</span></div>
-                    <div className="flex justify-between text-xs mb-1"><span>Net à payer</span><span className="font-bold">{fmt(montantDu(payTarget))}</span></div>
+                    <div className="flex justify-between text-xs mb-1"><span className="inline-flex items-center gap-1">Net à payer <HelpTip term="net" /></span><span className="font-bold">{fmt(montantDu(payTarget))}</span></div>
                   </>
                 )}
                 <div className="flex justify-between text-xs mb-1"><span>Déjà réglé</span><span className="font-bold text-success">{fmt(payTarget.montant_regle)}</span></div>
@@ -487,12 +495,8 @@ export default function InvoicesPage() {
                 <input type="date" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.date_facture} onChange={e => setForm({ ...form, date_facture: e.target.value })} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Date échéance</label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Date échéance <HelpTip term="echeance" /></label>
                 <input type="date" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.date_echeance} onChange={e => setForm({ ...form, date_echeance: e.target.value })} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Date de livraison</label>
-                <input type="date" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.date_livraison} onChange={e => setForm({ ...form, date_livraison: e.target.value })} />
               </div>
             </div>
             <div className="mb-4">
@@ -545,19 +549,19 @@ export default function InvoicesPage() {
               })}
             </div>
             <div className="bg-background border border-border rounded-lg p-3 mb-3.5">
-              <div className="flex justify-between text-xs mb-1"><span>Total HT</span><span className="font-bold">{fmt(totalHT)}</span></div>
+              <div className="flex justify-between text-xs mb-1"><span className="inline-flex items-center gap-1">Total HT <HelpTip term="ht" /></span><span className="font-bold">{fmt(totalHT)}</span></div>
               <div className="flex justify-between text-xs mb-1"><span>Total TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>
-              <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Total TTC</span><span className="text-primary">{fmt(totalTTC)}</span></div>
+              <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span className="inline-flex items-center gap-1">Total TTC <HelpTip term="ttc" /></span><span className="text-primary">{fmt(totalTTC)}</span></div>
               {retenuePct > 0 && (
                 <>
                   <div className="flex justify-between text-xs mt-1.5 text-amber-700 dark:text-amber-400"><span>Retenue à la source ({retenuePct}%)</span><span className="font-bold">− {fmt(montantRetenue)}</span></div>
-                  <div className="flex justify-between text-sm font-black border-t border-success pt-1.5 mt-1.5 text-success"><span>Net à payer</span><span>{fmt(netAPayer)}</span></div>
+                  <div className="flex justify-between text-sm font-black border-t border-success pt-1.5 mt-1.5 text-success"><span className="inline-flex items-center gap-1">Net à payer <HelpTip term="net" /></span><span>{fmt(netAPayer)}</span></div>
                 </>
               )}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Retenue à la source (BRS, %)</label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Retenue à la source (BRS, %) <HelpTip term="brs" /></label>
                 <select
                   className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full"
                   value={form.retenue_source_pct}
@@ -568,18 +572,37 @@ export default function InvoicesPage() {
                   <option value="10">10%</option>
                 </select>
               </div>
+            <details
+              className="group mt-1 rounded-xl border border-border bg-background/50 open:bg-transparent"
+              open={advancedOpen}
+              onToggle={e => setAdvancedOpen((e.currentTarget as HTMLDetailsElement).open)}
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-3 text-sm font-bold text-foreground select-none">
+                <span>Options : livraison, conditions, pénalités, notes</span>
+                <span className="text-muted-foreground text-xs font-semibold group-open:hidden">Afficher</span>
+                <span className="text-muted-foreground text-xs font-semibold hidden group-open:inline">Masquer</span>
+              </summary>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 px-3.5 pb-3.5">
+                <div className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Date de livraison</label>
+                <input type="date" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.date_livraison} onChange={e => setForm({ ...form, date_livraison: e.target.value })} />
+              </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Conditions de paiement</label>
                 <input className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.conditions_paiement} onChange={e => setForm({ ...form, conditions_paiement: e.target.value })} placeholder="Ex: 30 jours fin de mois" />
               </div>
               <div className="lg:col-span-2 flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Pénalités de retard</label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Pénalités de retard <HelpTip term="penalites" /></label>
                 <textarea className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans resize-y min-h-[50px] focus:border-primary w-full" value={form.penalites_retard} onChange={e => setForm({ ...form, penalites_retard: e.target.value })} maxLength={400} />
               </div>
-            </div>
+                <div className="lg:col-span-2">
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Notes</label>
               <textarea className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans resize-y min-h-[60px] focus:border-primary w-full" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} maxLength={500} />
+            </div>
+                </div>
+              </div>
+            </details>
             </div>
             </div>
 

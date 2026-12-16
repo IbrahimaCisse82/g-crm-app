@@ -200,3 +200,25 @@ table { font-variant-numeric: tabular-nums; }
   .app-content td.cell-wrap.cell-wide { max-width: 24rem; }
   .app-content td.cell-wrap.cell-sm { max-width: 7.5rem; }
 }
+
+/* ── Erreurs signalées sur le champ ───────────────────────────────── */
+[aria-invalid="true"] {
+  border-color: hsl(var(--destructive)) !important;
+  box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.15) !important;
+}
+.field-error-msg {
+  margin-top: 0.35rem;
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: hsl(var(--destructive));
+  display: flex;
+  gap: 0.35rem;
+  align-items: flex-start;
+}
+.field-error-msg::before { content: "⚠"; font-weight: 700; }
+
+/* Badge de l'éditeur : remonté au-dessus de la barre de navigation du bas sur mobile */
+@media (max-width: 1023px) {
+  #lovable-badge { bottom: calc(62px + 10px + env(safe-area-inset-bottom)) !important; }
+}

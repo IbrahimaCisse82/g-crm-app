@@ -5,6 +5,8 @@ import { Pencil, Trash2, Save, Banknote, Smartphone, Landmark, Wallet } from 'lu
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CardSkeleton } from '@/components/LoadingSkeleton';
 import { toast } from 'sonner';
+import { HelpTip } from '@/components/ux/HelpTip';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { isValidPhone, sameNumber } from '@/lib/validation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
@@ -66,11 +68,12 @@ export default function CashPage() {
   }
 
   const save = async () => {
-    if (!form.numero) { toast.error('Renseignez le numéro'); return; }
-    if (!isValidPhone(form.numero)) { toast.error('Numéro invalide (au moins 8 chiffres, ex. 77 123 45 67)'); return; }
-    if (Number(form.solde) < 0) { toast.error('Le solde initial ne peut pas être négatif'); return; }
+    clearFieldErrors();
+    if (!form.numero) { fieldError('Numéro', 'Saisissez le numéro Mobile Money'); return; }
+    if (!isValidPhone(form.numero)) { fieldError('Numéro', 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)'); return; }
+    if (Number(form.solde) < 0) { fieldError('Solde initial', 'Le solde initial ne peut pas être négatif'); return; }
     if (comptes.data.some(c => c.id !== editId && c.operateur === form.operateur && sameNumber(c.numero, form.numero))) {
-      toast.error(`Un compte ${form.operateur} avec ce numéro existe déjà`); return;
+      fieldError('Numéro', `Un compte ${form.operateur} avec ce numéro existe déjà`); return;
     }
     try {
       if (editId) {
@@ -194,7 +197,7 @@ export default function CashPage() {
                 ))}
                 {nonRattaches.map(o => (
                   <tr key={'orphan-' + o.operateur} className="hover:bg-background">
-                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border cell-wrap"><span className="inline-flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {o.operateur}</span><span className="2xl:hidden block text-[11.5px] font-normal text-muted-foreground mt-0.5">Mobile Money · sans compte créé</span></td>
+                    <td className="px-3.5 py-3 text-sm font-bold border-b border-border cell-wrap"><span className="inline-flex items-center gap-1.5"><Smartphone className="h-4 w-4" /> {o.operateur}</span><span className="2xl:hidden block text-[11.5px] font-normal text-muted-foreground mt-0.5">Mobile Money · sans compte créé <HelpTip term="mmSansCompte" /></span></td>
                   <td className="hidden 2xl:table-cell px-3.5 py-3 text-[11.5px] text-muted-foreground border-b border-border cell-wrap">Mobile Money · sans compte créé</td>
                   <td className={`px-3.5 py-3 text-sm font-bold border-b border-border text-right ${o.sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(o.sol)}</td>
                   </tr>

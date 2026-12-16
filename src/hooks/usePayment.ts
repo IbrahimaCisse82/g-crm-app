@@ -9,12 +9,16 @@ interface PaymentParams {
   amount: number;
   mode_paiement: string;
   date_operation?: string;
+  /** Référence de la transaction (n° Wave, chèque…) reprise sur le reçu */
+  reference?: string;
 }
 
 export interface PaymentResult {
   isFullyPaid: boolean;
   newRegle: number;
   numero: string;
+  /** Numéro du reçu généré automatiquement (null si sa création a échoué) */
+  recuNumero: string | null;
 }
 
 /** La fonction SQL n'existe pas encore (migration non appliquée) */
@@ -35,7 +39,40 @@ export function usePayment() {
     qc.invalidateQueries({ queryKey: ['journal', user?.id] });
   };
 
-  const submitPayment = async ({ factureId, amount, mode_paiement, date_operation }: PaymentParams): Promise<PaymentResult> => {
+  /**
+   * Un encaissement = un reçu : le reçu est émis automatiquement pour le client.
+   * Le paiement étant déjà enregistré, un échec ici ne l'annule pas (le reçu peut être refait).
+   */
+  const issueReceipt = async (factureId: string, amount: number, mode: string, date: string, reference?: string): Promise<string | null> => {
+    if (!user) return null;
+    try {
+    const { data: f } = (await supabase.from('factures').select('client_id, numero').eq('id', factureId).single()) ?? {};
+    const { data: r, error } = await supabase.from('recus').insert({
+      user_id: user.id,
+      numero: '', // attribué par la base (numérotation continue)
+      client_id: f?.client_id ?? null,
+      facture_id: factureId,
+      date_recu: date,
+      montant: amount,
+      mode_paiement: mode,
+      reference: reference || '',
+      description: f?.numero ? `Paiement de la facture ${f.numero}` : 'Paiement de facture',
+    }).select('numero').single();
+    qc.invalidateQueries({ queryKey: ['recus', user.id] });
+    return error ? null : (r?.numero ?? null);
+    } catch {
+      return null; // le paiement reste valable même si le reçu n'a pas pu être émis
+    }
+  };
+
+  const submitPayment = async (params: PaymentParams): Promise<PaymentResult> => {
+    const res = await recordPayment(params);
+    const date = params.date_operation || new Date().toISOString().slice(0, 10);
+    const recuNumero = await issueReceipt(params.factureId, params.amount, params.mode_paiement, date, params.reference);
+    return { ...res, recuNumero };
+  };
+
+  const recordPayment = async ({ factureId, amount, mode_paiement, date_operation }: PaymentParams): Promise<Omit<PaymentResult, 'recuNumero'>> => {
     if (!Number.isInteger(amount) || amount < 1) throw new Error('Montant invalide : saisissez un nombre entier de FCFA (au moins 1)');
     const date = date_operation || new Date().toISOString().slice(0, 10);
 

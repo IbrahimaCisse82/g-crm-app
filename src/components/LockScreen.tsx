@@ -66,7 +66,9 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
       onUnlock();
     } catch (err: any) {
       if (err?.name === 'NotAllowedError') {
-        toast.error('Authentification annulée');
+        // Annulée, expirée, ou aucune empreinte enregistrée dans CE navigateur
+        toast.error("Empreinte non reconnue sur ce navigateur. Saisissez votre mot de passe (vous pourrez activer l'empreinte ici ensuite).");
+        (document.querySelector('input[type="password"]') as HTMLInputElement | null)?.focus();
       } else {
         toast.error(err?.message || 'Authentification biométrique échouée');
       }

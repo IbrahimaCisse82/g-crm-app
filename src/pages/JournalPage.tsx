@@ -10,6 +10,8 @@ import { useDateFilter } from '@/hooks/useDateFilter';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { isWholeFcfa, checkDocDate, soldeDisponible } from '@/lib/validation';
 import { computeTreasury } from '@/lib/treasury';
 import { formatDate } from '@/lib/formatDate';
@@ -23,7 +25,7 @@ import { montantDu } from '@/lib/fiscal';
 export default function JournalPage() {
   const { journal, factures, comptes, fmt, cliName, createModalTrigger, categories } = useApp();
   const [filter, setFilter] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -82,14 +84,16 @@ export default function JournalPage() {
   const { submitPayment: processPayment } = usePayment();
 
   const save = async () => {
-    if (!form.libelle || !form.montant || form.montant <= 0) { toast.error('Renseignez le libellé et un montant valide'); return; }
-    if (form.type === 'Recette' && !form.facture_id) { toast.error('Sélectionnez une facture pour la recette'); return; }
-    if (!isWholeFcfa(Number(form.montant))) { toast.error('Le montant doit être un nombre entier de FCFA (au moins 1)'); return; }
+    clearFieldErrors();
+    if (form.type === 'Recette' && !form.facture_id) { fieldError('Facture', 'Choisissez la facture encaissée'); return; }
+    if (form.type !== 'Recette' && !form.libelle?.trim()) { fieldError('Libellé', 'Décrivez la dépense (ex. Loyer de décembre)'); return; }
+    if (!form.montant || form.montant <= 0) { fieldError('Montant', 'Saisissez un montant supérieur à 0'); return; }
+    if (!isWholeFcfa(Number(form.montant))) { fieldError('Montant', 'Saisissez un montant entier en FCFA (au moins 1)'); return; }
     const dateErr = checkDocDate(form.date_operation, "La date de l'opération");
-    if (dateErr) { toast.error(dateErr); return; }
+    if (dateErr) { fieldError('Date', dateErr); return; }
     if (form.type === 'Dépense') {
       const { solde, support } = soldeDisponible(computeTreasury(journal.data, comptes.data), form.mode_paiement);
-      if (Number(form.montant) > solde) { toast.error(`Fonds insuffisants : ${support} ne dispose que de ${fmt(Math.max(0, solde))}`); return; }
+      if (Number(form.montant) > solde) { fieldError('Montant', `Fonds insuffisants : ${support} ne dispose que de ${fmt(Math.max(0, solde))}`); return; }
     }
     setSaving(true);
     try {

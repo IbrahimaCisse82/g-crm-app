@@ -10,6 +10,9 @@ import { usePagination } from '@/hooks/usePagination';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { RowActions, type RowAction } from '@/components/ux/RowActions';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { isValidEmail, isValidPhone } from '@/lib/validation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
@@ -17,7 +20,7 @@ import { resolveCountry } from '@/lib/fiscal';
 
 export default function ClientsPage() {
   const { clients, factures, devis, createModalTrigger, subscription, entreprise } = useApp();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlSearch();
   const [statusFilter, setStatusFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -57,11 +60,17 @@ export default function ClientsPage() {
     setShowModal(true);
   };
 
+  const actionsFor = (c: typeof clients.data[0]): RowAction[] => [
+    { label: 'Modifier', icon: Pencil, onClick: () => openEdit(c) },
+    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: c.id, name: `${c.prenom} ${c.nom}` }) },
+  ];
+
   const save = async () => {
     const clean = { ...form, prenom: (form.prenom || '').trim(), nom: (form.nom || '').trim(), email: (form.email || '').trim(), telephone: (form.telephone || '').trim() };
-    if (!clean.prenom && !clean.nom) { toast.error('Renseignez au moins le prénom ou le nom'); return; }
-    if (!isValidEmail(clean.email)) { toast.error('Adresse e-mail invalide (ex. nom@domaine.com)'); return; }
-    if (clean.telephone && !isValidPhone(clean.telephone)) { toast.error('Numéro de téléphone invalide (au moins 8 chiffres)'); return; }
+    clearFieldErrors();
+    if (!clean.prenom && !clean.nom) { fieldError('Prénom', 'Renseignez au moins le prénom ou le nom'); return; }
+    if (!isValidEmail(clean.email)) { fieldError('Email', 'Adresse e-mail invalide (ex. nom@domaine.com)'); return; }
+    if (clean.telephone && !isValidPhone(clean.telephone)) { fieldError('Téléphone', 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)'); return; }
     try {
       if (editId) await clients.update(editId, clean);
       else await clients.add(clean);
@@ -134,8 +143,7 @@ export default function ClientsPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <StatusBadge status={c.statut} />
-                  <button aria-label="Modifier" onClick={() => openEdit(c)} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Pencil className="h-3.5 w-3.5" /></button>
-                  <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: c.id, name: `${c.prenom} ${c.nom}` })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <RowActions actions={actionsFor(c)} subject={`${c.prenom} ${c.nom}`} />
                 </div>
               </div>
             )) : (
@@ -170,10 +178,7 @@ export default function ClientsPage() {
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={c.entreprise || undefined}>{c.entreprise || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={c.statut} /></td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      <div className="flex gap-1">
-                        <button aria-label="Modifier" onClick={() => openEdit(c)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all"><Pencil className="h-3.5 w-3.5" /></button>
-                        <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: c.id, name: `${c.prenom} ${c.nom}` })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all"><Trash2 className="h-3.5 w-3.5" /></button>
-                      </div>
+                      <RowActions compact actions={actionsFor(c)} subject={`${c.prenom} ${c.nom}`} />
                     </td>
                   </tr>
                 )) : (
