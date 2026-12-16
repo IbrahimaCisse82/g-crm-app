@@ -127,11 +127,11 @@ export default function ProductsPage() {
               <tbody>
                 {pagination.items.length ? pagination.items.map(p => (
                   <tr key={p.id} className="hover:bg-background transition-colors">
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border cell-wrap">{p.nom}</td>
+                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border cell-wrap" title={p.nom || undefined}>{p.nom}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{p.type}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(p.prix)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{p.unite}</td>
-                    <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border cell-wrap">{p.description}</td>
+                    <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border cell-wrap" title={p.description || undefined}>{p.description}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <div className="flex gap-1">
                         <button aria-label="Modifier" onClick={() => openEdit(p)} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all"><Pencil className="h-3.5 w-3.5" /></button>

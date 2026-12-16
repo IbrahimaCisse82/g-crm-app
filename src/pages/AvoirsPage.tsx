@@ -200,11 +200,11 @@ export default function AvoirsPage() {
                 {pagination.items.length ? pagination.items.map(a => (
                   <tr key={a.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{a.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(a.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(a.client_id)}>{cliName(a.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{factureRef(a.facture_id) || '—'}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(a.date_avoir)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-destructive border-b border-border">−{fmt(a.montant_ttc)}</td>
-                    <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border truncate max-w-[200px] cell-wrap">{a.motif || '—'}</td>
+                    <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border truncate max-w-[200px] cell-wrap" title={a.motif || undefined}>{a.motif || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <div className="flex gap-1">
                         <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateAvoirPdf(a))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>

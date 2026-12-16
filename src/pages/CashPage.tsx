@@ -127,17 +127,25 @@ export default function CashPage() {
           </div>
           <div className="p-4">
             {filteredMmCards.length ? filteredMmCards.map(({ mm, sol, mIn, mOut }) => (
-              <div key={mm.id} className="bg-background border-[1.5px] border-border rounded-xl p-3 flex items-center justify-between mb-2 hover:border-primary/30 transition-all">
-                <div>
-                  <div className="font-bold text-sm">{mm.operateur}</div>
-                  <div className="text-[11px] text-muted-foreground">{mm.titulaire ? mm.titulaire + ' · ' : ''}{mm.numero}</div>
-                  <div className="text-[10px] text-muted-foreground mt-1">Init: {fmt(mm.solde)} · +{fmt(mIn)} · -{fmt(mOut)}</div>
+              <div key={mm.id} className="bg-background border-[1.5px] border-border rounded-xl p-3 mb-2 hover:border-primary/30 transition-all">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm">{mm.operateur}</div>
+                    <div className="text-[11px] text-muted-foreground truncate" title={`${mm.titulaire ? mm.titulaire + ' · ' : ''}${mm.numero}`}>
+                      {mm.titulaire ? mm.titulaire + ' · ' : ''}<span className="whitespace-nowrap tabular-nums">{mm.numero}</span>
+                    </div>
+                  </div>
+                  <div className={`font-black text-base whitespace-nowrap tabular-nums ${sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(sol)}</div>
                 </div>
-                <div className="text-right">
-                  <div className={`font-black text-base ${sol >= 0 ? 'text-success' : 'text-destructive'}`}>{fmt(sol)}</div>
-                  <div className="flex gap-2 mt-1 justify-end">
-                    <button onClick={() => openEdit(mm)} className="text-[10.5px] text-muted-foreground hover:text-primary flex items-center gap-0.5"><Pencil className="h-3 w-3" /> Modifier</button>
-                    <button onClick={() => setDeleteTarget({ id: mm.id, label: `${mm.operateur} ${mm.numero}` })} className="text-[10.5px] text-muted-foreground hover:text-destructive flex items-center gap-0.5"><Trash2 className="h-3 w-3" /> Supprimer</button>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <div className="text-[11px] text-muted-foreground tabular-nums flex flex-wrap gap-x-2">
+                    <span className="whitespace-nowrap">Initial {fmt(mm.solde)}</span>
+                    <span className="whitespace-nowrap text-success">+{fmt(mIn)}</span>
+                    <span className="whitespace-nowrap text-destructive">−{fmt(mOut)}</span>
+                  </div>
+                  <div className="flex gap-1 ml-auto">
+                    <button onClick={() => openEdit(mm)} aria-label={`Modifier ${mm.operateur} ${mm.numero}`} className="h-9 px-2.5 rounded-lg text-[12px] font-semibold text-muted-foreground hover:text-primary hover:bg-card inline-flex items-center gap-1"><Pencil className="h-3.5 w-3.5" /> Modifier</button>
+                    <button onClick={() => setDeleteTarget({ id: mm.id, label: `${mm.operateur} ${mm.numero}` })} aria-label={`Supprimer ${mm.operateur} ${mm.numero}`} className="h-9 px-2.5 rounded-lg text-[12px] font-semibold text-muted-foreground hover:text-destructive hover:bg-card inline-flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Supprimer</button>
                   </div>
                 </div>
               </div>

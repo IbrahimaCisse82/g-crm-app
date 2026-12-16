@@ -166,7 +166,7 @@ export default function ClientsPage() {
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border cell-wrap">{c.prenom} {c.nom}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{c.email || '—'}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{c.telephone || '—'}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{c.entreprise || '—'}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={c.entreprise || undefined}>{c.entreprise || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border"><StatusBadge status={c.statut} /></td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <div className="flex gap-1">

@@ -244,9 +244,9 @@ export default function JournalPage() {
                 {pagination.items.length ? pagination.items.map(j => (
                   <tr key={j.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(j.date_operation)}</td>
-                    <td className="px-3.5 py-3 text-sm border-b border-border cell-wrap">
-                      <div className="font-bold text-foreground">{j.libelle || '—'}</div>
-                      <div className="text-[10.5px] text-muted-foreground">{j.categorie || ''}</div>
+                    <td className="px-3.5 py-3 text-sm border-b border-border cell-wrap max-w-[22rem]">
+                      <div className="font-bold text-foreground truncate" title={j.libelle || undefined}>{j.libelle || '—'}</div>
+                      <div className="text-[10.5px] text-muted-foreground truncate">{j.categorie || ''}</div>
                     </td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <span className={`font-bold ${j.type === 'Recette' ? 'text-success' : 'text-destructive'}`}>{j.type}</span>

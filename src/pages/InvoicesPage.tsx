@@ -365,7 +365,7 @@ export default function InvoicesPage() {
                 {pagination.items.length ? pagination.items.map(f => (
                   <tr key={f.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{f.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(f.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(f.client_id)}>{cliName(f.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(f.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border hidden 2xl:table-cell">{fmt(f.montant_regle)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold border-b border-border">

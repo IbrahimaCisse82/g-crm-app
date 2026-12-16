@@ -172,7 +172,7 @@ export default function RecusPage() {
                 {pagination.items.length ? pagination.items.map(r => (
                   <tr key={r.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{r.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(r.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(r.client_id)}>{cliName(r.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(r.date_recu)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-success border-b border-border">{fmt(r.montant)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{r.mode_paiement}</td>

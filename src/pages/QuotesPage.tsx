@@ -224,7 +224,7 @@ export default function QuotesPage() {
                 {pagination.items.length ? pagination.items.map(d => (
                   <tr key={d.id} className="hover:bg-background transition-colors">
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{d.numero}</td>
-                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap">{cliName(d.client_id)}</td>
+                    <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(d.client_id)}>{cliName(d.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(d.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(d.date_devis)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{d.validite_jours} jours</td>
