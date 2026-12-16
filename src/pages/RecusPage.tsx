@@ -124,7 +124,7 @@ export default function RecusPage() {
           <div className="flex gap-2 items-center flex-wrap">
             <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none flex-1 min-w-[100px] max-w-[160px]" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
             <DateFilter month={month} setMonth={setMonth} availableMonths={availableMonths} />
-            <button onClick={handleExport} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
+            <button aria-label="Exporter CSV" onClick={handleExport} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">＋ Nouveau</button>
           </div>
         </div>
@@ -140,8 +140,8 @@ export default function RecusPage() {
                 </div>
                 <div className="text-[10.5px] text-muted-foreground truncate">{cliName(r.client_id)} · {formatDate(r.date_recu)} · {r.mode_paiement}</div>
                 <div className="flex gap-1 mt-2">
-                  <button onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><FileText className="h-3.5 w-3.5" /></button>
-                  <button onClick={() => setDeleteTarget({ id: r.id, numero: r.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r))} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><FileText className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: r.id, numero: r.numero })} className="bg-background border border-border text-muted-foreground px-2 py-1 rounded-md text-xs"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             )) : (
@@ -179,8 +179,8 @@ export default function RecusPage() {
                     <td className="px-3.5 py-3 text-sm text-muted-foreground border-b border-border">{r.reference || '—'}</td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
                       <div className="flex gap-1">
-                        <button onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => setDeleteTarget({ id: r.id, numero: r.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button aria-label="Télécharger le PDF" onClick={() => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r))} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-primary hover:text-primary transition-all" title="PDF"><FileText className="h-3.5 w-3.5" /></button>
+                        <button aria-label="Supprimer" onClick={() => setDeleteTarget({ id: r.id, numero: r.numero })} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all" title="Supprimer"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </td>
                   </tr>
