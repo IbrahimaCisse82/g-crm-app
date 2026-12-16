@@ -155,7 +155,7 @@ export default function ProductsPage() {
       <ConfirmDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title={`Supprimer "${deleteTarget?.nom}" ?`} description="Ce produit sera définitivement supprimé." onConfirm={del} confirmLabel="Supprimer" />
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-[560px]">
+        <DialogContent className="sm:max-w-[560px]">
           <DialogHeader>
             <DialogTitle>{editId ? 'Modifier Produit' : 'Nouveau Produit'}</DialogTitle>
           </DialogHeader>

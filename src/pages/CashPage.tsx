@@ -206,7 +206,7 @@ export default function CashPage() {
       <ConfirmDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title="Supprimer ce compte ?" description={`Le compte "${deleteTarget?.label}" sera définitivement supprimé.`} onConfirm={del} confirmLabel="Supprimer" />
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-[480px]">
+        <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
             <DialogTitle>{editId ? 'Modifier Compte' : 'Nouveau Compte Mobile Money'}</DialogTitle>
           </DialogHeader>
