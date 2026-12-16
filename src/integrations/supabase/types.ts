@@ -25,6 +25,7 @@ export type Database = {
           table_name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           after?: Json | null
@@ -49,7 +50,7 @@ export type Database = {
       }
       avoirs: {
         Row: {
-          articles: Json
+          articles: NonNullable<Json>
           client_id: string | null
           created_at: string
           created_by: string | null
@@ -65,8 +66,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          articles?: Json
+          articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -83,7 +85,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          articles?: Json
+          articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -126,6 +128,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -164,6 +167,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           created_at?: string
@@ -212,6 +216,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -238,7 +243,7 @@ export type Database = {
       }
       devis: {
         Row: {
-          articles: Json
+          articles: NonNullable<Json>
           client_id: string | null
           created_at: string
           created_by: string | null
@@ -255,8 +260,9 @@ export type Database = {
           user_id: string
           validite_jours: number
         }
+        ComputedFields: never
         Insert: {
-          articles?: Json
+          articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -274,7 +280,7 @@ export type Database = {
           validite_jours?: number
         }
         Update: {
-          articles?: Json
+          articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -308,6 +314,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           doc_type: string
           last_value?: number
@@ -333,8 +340,8 @@ export type Database = {
           logo_url: string | null
           ninea: string | null
           nom: string
-          penalites_retard_defaut: string | null
           pays: string
+          penalites_retard_defaut: string | null
           rccm: string | null
           regime_fiscal: string | null
           slogan: string | null
@@ -343,6 +350,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           conditions_paiement_defaut?: string | null
@@ -353,8 +361,8 @@ export type Database = {
           logo_url?: string | null
           ninea?: string | null
           nom?: string
-          penalites_retard_defaut?: string | null
           pays?: string
+          penalites_retard_defaut?: string | null
           rccm?: string | null
           regime_fiscal?: string | null
           slogan?: string | null
@@ -373,8 +381,8 @@ export type Database = {
           logo_url?: string | null
           ninea?: string | null
           nom?: string
-          penalites_retard_defaut?: string | null
           pays?: string
+          penalites_retard_defaut?: string | null
           rccm?: string | null
           regime_fiscal?: string | null
           slogan?: string | null
@@ -387,7 +395,7 @@ export type Database = {
       }
       factures: {
         Row: {
-          articles: Json
+          articles: NonNullable<Json>
           client_id: string | null
           compte_mm: string | null
           conditions_paiement: string | null
@@ -413,8 +421,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          articles?: Json
+          articles?: NonNullable<Json>
           client_id?: string | null
           compte_mm?: string | null
           conditions_paiement?: string | null
@@ -441,7 +450,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          articles?: Json
+          articles?: NonNullable<Json>
           client_id?: string | null
           compte_mm?: string | null
           conditions_paiement?: string | null
@@ -493,6 +502,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           categorie?: string | null
           compte?: string | null
@@ -542,6 +552,7 @@ export type Database = {
           price_fcfa: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           billing_period?: string
           created_at?: string
@@ -574,6 +585,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -617,6 +629,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_closed_at?: string | null
           address?: string | null
@@ -664,6 +677,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
@@ -726,6 +740,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_deadline?: string | null
           admin_notes?: string | null
@@ -766,6 +781,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -801,6 +817,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -824,6 +841,7 @@ export type Database = {
           kind: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           challenge: string
           created_at?: string
@@ -854,6 +872,7 @@ export type Database = {
           transports: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           counter?: number
           created_at?: string
@@ -884,7 +903,7 @@ export type Database = {
     }
     Functions: {
       admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           banned_until: string
           created_at: string
@@ -904,8 +923,14 @@ export type Database = {
         }
         Returns: Json
       }
-      cancel_account_deletion: { Args: never; Returns: undefined }
-      close_expired_accounts: { Args: never; Returns: number }
+      cancel_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      close_expired_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_user_plan: { Args: { _user: string }; Returns: string }
       has_role: {
         Args: {
@@ -916,7 +941,7 @@ export type Database = {
       }
       is_owner: { Args: { row_user_id: string }; Returns: boolean }
       list_archived: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           deleted_at: string
           id: string
@@ -925,23 +950,31 @@ export type Database = {
           table_name: string
         }[]
       }
-      next_avoir_numero: { Args: never; Returns: string }
-      next_devis_numero: { Args: never; Returns: string }
+      next_avoir_numero: { Args: Record<PropertyKey, never>; Returns: string }
+      next_devis_numero: { Args: Record<PropertyKey, never>; Returns: string }
       next_doc_numero: {
         Args: { _doc_type: string; _prefix: string }
         Returns: string
       }
-      next_facture_numero: { Args: never; Returns: string }
-      next_recu_numero: { Args: never; Returns: string }
+      next_facture_numero: { Args: Record<PropertyKey, never>; Returns: string }
+      next_recu_numero: { Args: Record<PropertyKey, never>; Returns: string }
       purge_archived: {
         Args: { _id: string; _table: string }
         Returns: undefined
       }
       record_payment: {
-        Args: { _facture_id: string; _amount: number; _mode: string; _date?: string }
+        Args: {
+          _amount: number
+          _date?: string
+          _facture_id: string
+          _mode: string
+        }
         Returns: Json
       }
-      request_account_deletion: { Args: never; Returns: string }
+      request_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       restore_archived: {
         Args: { _id: string; _table: string }
         Returns: undefined
