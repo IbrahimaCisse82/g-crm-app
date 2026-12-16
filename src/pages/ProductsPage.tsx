@@ -41,6 +41,7 @@ export default function ProductsPage() {
 
   const save = async () => {
     if (!form.nom) { toast.error('Renseignez le nom du produit'); return; }
+    if (!Number.isFinite(form.prix) || form.prix < 0) { toast.error('Le prix ne peut pas être négatif'); return; }
     try {
       if (editId) await produits.update(editId, form);
       else await produits.add(form);
@@ -173,7 +174,7 @@ export default function ProductsPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Prix</label>
-                <input type="number" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.prix} onChange={e => setForm({ ...form, prix: Number(e.target.value) })} />
+                <input type="number" min={0} inputMode="decimal" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.prix} onChange={e => setForm({ ...form, prix: Number(e.target.value) })} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Unité</label>

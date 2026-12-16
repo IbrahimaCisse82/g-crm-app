@@ -5,6 +5,7 @@ import { Pencil, Trash2, Save, Banknote, Smartphone, Landmark, Wallet } from 'lu
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CardSkeleton } from '@/components/LoadingSkeleton';
 import { toast } from 'sonner';
+import { isValidPhone } from '@/lib/validation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
 
@@ -66,6 +67,8 @@ export default function CashPage() {
 
   const save = async () => {
     if (!form.numero) { toast.error('Renseignez le numéro'); return; }
+    if (!isValidPhone(form.numero)) { toast.error('Numéro invalide (au moins 8 chiffres, ex. 77 123 45 67)'); return; }
+    if (Number(form.solde) < 0) { toast.error('Le solde initial ne peut pas être négatif'); return; }
     try {
       if (editId) {
         await comptes.update(editId, form);

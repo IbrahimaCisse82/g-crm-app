@@ -3,9 +3,13 @@ import { Fingerprint, Trash2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { registerBiometric, isPlatformAuthenticatorAvailable } from '@/lib/webauthn';
+import { registerBiometric, isPlatformAuthenticatorAvailable, friendlyDeviceLabel } from '@/lib/webauthn';
 import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+
+/** Les anciens enregistrements stockaient l'user-agent brut : on l'affiche lisiblement. */
+const readableLabel = (l: string | null) =>
+  !l ? 'Appareil' : /Mozilla\/|AppleWebKit|Gecko\//.test(l) ? friendlyDeviceLabel(l) : l;
 
 interface Credential {
   id: string;
@@ -146,7 +150,7 @@ export default function BiometricSettingsCard() {
               {creds.map(c => (
                 <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="text-foreground text-xs font-semibold truncate">{c.device_label || 'Appareil'}</div>
+                    <div className="text-foreground text-xs font-semibold truncate">{readableLabel(c.device_label)}</div>
                     <div className="text-[11px]">
                       Ajouté le {formatDate(c.created_at)}
                       {c.last_used_at ? ` · dernière utilisation le ${formatDate(c.last_used_at)}` : ' · jamais utilisé'}
@@ -156,7 +160,7 @@ export default function BiometricSettingsCard() {
                     type="button"
                     onClick={() => setToRemove(c)}
                     className="shrink-0 p-2 rounded-md border border-border hover:border-destructive hover:text-destructive"
-                    aria-label={`Retirer ${c.device_label || 'cet appareil'}`}
+                    aria-label={`Retirer ${readableLabel(c.device_label)}`}
                     title="Retirer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
