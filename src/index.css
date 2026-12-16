@@ -184,7 +184,8 @@
    libellé, motif…) marquées .cell-wrap passent à la ligne. */
 table { font-variant-numeric: tabular-nums; }
 .app-content th, .app-content td { white-space: nowrap; vertical-align: middle; }
-.app-content th.cell-wrap, .app-content td.cell-wrap { white-space: normal; min-width: 9rem; overflow-wrap: anywhere; }
+/* Texte libre : une seule ligne, coupé proprement (…) au-delà de 16 rem → hauteur de ligne uniforme */
+.app-content th.cell-wrap, .app-content td.cell-wrap { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 
 /* Rangée défilante sans barre visible (filtres du journal sur mobile) */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
