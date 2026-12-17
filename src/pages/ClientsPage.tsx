@@ -92,7 +92,10 @@ export default function ClientsPage() {
     const linkedFacs = factures.data.filter(f => f.client_id === deleteTarget.id);
     const linkedDevis = devis.data.filter(d => d.client_id === deleteTarget.id);
     if (linkedFacs.length > 0 || linkedDevis.length > 0) {
-      toast.error(`Ce client a ${linkedFacs.length} facture(s) et ${linkedDevis.length} devis liés. Supprimez-les d'abord.`);
+      const parts = [linkedFacs.length && `${linkedFacs.length} facture${linkedFacs.length > 1 ? 's' : ''}`, linkedDevis.length && `${linkedDevis.length} devis`].filter(Boolean).join(' et ');
+      toast.error(linkedFacs.length > 0
+        ? `Ce client a ${parts} : il est conservé avec son historique. Passez son statut à « Inactif » s'il ne travaille plus avec vous.`
+        : `Ce client a ${parts}. Supprimez d'abord ce devis pour pouvoir supprimer le client.`);
       setDeleteTarget(null);
       return;
     }
