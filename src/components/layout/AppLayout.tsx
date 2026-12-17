@@ -1,7 +1,8 @@
 import React from 'react';
 import { useApp } from '@/context/AppContext';
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FileText, ClipboardList, Users, Menu } from 'lucide-react';
+import { LayoutDashboard, FileText, ClipboardList, Users, Menu, Wallet } from 'lucide-react';
+import { activeModules } from '@/lib/modules';
 import AppSidebar from './AppSidebar';
 import NotificationBell from '@/components/NotificationBell';
 import { GlobalSearch } from '@/components/ux/GlobalSearch';
@@ -13,9 +14,10 @@ const sectionTitles: Record<string, string> = {
   factures: 'Factures',
   devis: 'Devis',
   produits: 'Produits & Services',
+  depenses: 'Dépenses',
   journal: 'Journal',
-  caisse: 'Caisse & Trésorerie',
-  entreprise: 'Infos Entreprise',
+  caisse: 'Caisse & comptes',
+  entreprise: 'Entreprise & modules',
   abonnement: 'Abonnement',
   archives: 'Archives & Données',
   recus: 'Reçus',
@@ -24,7 +26,8 @@ const sectionTitles: Record<string, string> = {
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { currentSection, setSidebarOpen, factures, cliName, fmt } = useApp();
+  const { currentSection, setSidebarOpen, factures, cliName, fmt, entreprise } = useApp();
+  const depensesOn = activeModules((entreprise.data as { modules?: string[] | null } | undefined)?.modules).has('depenses');
   const navigate = useNavigate();
   // Browser push notifications for overdue invoices
   useOverdueNotifications({ factures: factures.data, enabled: !factures.isLoading, cliName, fmt });
@@ -68,9 +71,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {([
             { path: '/', Icon: LayoutDashboard, label: 'Accueil', section: 'dashboard' },
             { path: '/factures', Icon: FileText, label: 'Factures', section: 'factures' },
-            { path: '/devis', Icon: ClipboardList, label: 'Devis', section: 'devis' },
+            depensesOn
+              ? { path: '/depenses', Icon: Wallet, label: 'Dépenses', section: 'depenses' }
+              : { path: '/devis', Icon: ClipboardList, label: 'Devis', section: 'devis' },
             { path: '/clients', Icon: Users, label: 'Clients', section: 'clients' },
-          ] as const).map(({ path, Icon, label, section }) => {
+          ]).map(({ path, Icon, label, section }) => {
             const active = currentSection === section;
             return (
               <button

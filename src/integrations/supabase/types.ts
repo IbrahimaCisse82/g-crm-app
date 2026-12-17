@@ -331,6 +331,7 @@ export type Database = {
       }
       entreprises: {
         Row: {
+          modules: string[] | null
           signature_path: string | null
           adresse: string | null
           conditions_paiement_defaut: string | null
@@ -353,6 +354,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          modules?: string[] | null
           signature_path?: string | null
           adresse?: string | null
           conditions_paiement_defaut?: string | null
@@ -374,6 +376,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          modules?: string[] | null
           signature_path?: string | null
           adresse?: string | null
           conditions_paiement_defaut?: string | null

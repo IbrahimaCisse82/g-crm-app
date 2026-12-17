@@ -28,9 +28,10 @@ const lockReason = (j: { facture_id: string | null }) => j.facture_id
   ? "Paiement lié à une facture : pour l'annuler, émettez un avoir"
   : 'Encaissement lié à un reçu émis : il est conservé (pièce comptable)';
 
-export default function JournalPage() {
+export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | 'depenses' } = {}) {
+  const depOnly = mode === 'depenses';
   const { journal, factures, comptes, fmt, cliName, createModalTrigger, categories } = useApp();
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(depOnly ? 'Dépense' : 'all');
   const [search, setSearch] = useUrlSearch();
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,7 +49,7 @@ export default function JournalPage() {
   const totD = journal.data.filter(j => j.type === 'Dépense' && j.categorie !== 'Transfert').reduce((s, j) => s + (j.montant || 0), 0);
   const bal = totR - totD;
 
-  let preFiltered = journal.data;
+  let preFiltered = depOnly ? journal.data.filter(j => j.type === 'Dépense' && j.categorie !== 'Transfert') : journal.data;
   if (filter === 'Recette' || filter === 'Dépense') preFiltered = preFiltered.filter(j => j.type === filter && j.categorie !== 'Transfert');
   else if (filter !== 'all') preFiltered = preFiltered.filter(j => j.mode_paiement === filter);
 
@@ -61,11 +62,11 @@ export default function JournalPage() {
   const { sorted, toggleSort, sortIndicator } = useSortableTable(dateFiltered, 'date_operation');
   const pagination = usePagination(sorted);
 
-  const filters = ['all', 'Recette', 'Dépense', ...PAYMENT_MODES];
-  const filterLabels: Record<string, string> = { all: 'Tous', Recette: 'Recettes', 'Dépense': 'Dépenses', Espèce: 'Espèce', Wave: 'Wave', 'Orange Money': 'Orange', 'Yas Money': 'Yas', Virement: 'Virement', Chèque: 'Chèque' };
+  const filters = depOnly ? ['Dépense', ...PAYMENT_MODES] : ['all', 'Recette', 'Dépense', ...PAYMENT_MODES];
+  const filterLabels: Record<string, string> = { all: 'Tous', Recette: 'Recettes', 'Dépense': depOnly ? 'Toutes' : 'Dépenses', Espèce: 'Espèce', Wave: 'Wave', 'Orange Money': 'Orange', 'Yas Money': 'Yas', Virement: 'Virement', Chèque: 'Chèque' };
 
   const openNew = () => {
-    setForm({ libelle: '', type: 'Recette', montant: 0, mode_paiement: 'Espèce', categorie: '', compte: '', date_operation: new Date().toISOString().slice(0, 10), facture_id: '' });
+    setForm({ libelle: '', type: depOnly ? 'Dépense' : 'Recette', montant: 0, mode_paiement: 'Espèce', categorie: '', compte: '', date_operation: new Date().toISOString().slice(0, 10), facture_id: '' });
     setShowModal(true);
   };
 
@@ -158,6 +159,20 @@ export default function JournalPage() {
 
   return (
     <div>
+      {depOnly ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-3 [&>*]:min-w-0 mb-4">
+          <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3">
+            <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-destructive to-accent" />
+            <ArrowUpCircle className="h-6 w-6 lg:h-7 lg:w-7 text-destructive shrink-0" />
+            <div className="min-w-0"><div className="font-black text-base lg:text-lg text-destructive truncate">{fmt(dateFiltered.reduce((s, j) => s + (j.montant || 0), 0))}</div><div className="text-[11px] text-muted-foreground">Dépenses {month ? 'du mois' : '(toutes périodes)'}</div></div>
+          </div>
+          <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3">
+            <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-secondary" />
+            <Tags className="h-6 w-6 lg:h-7 lg:w-7 text-primary shrink-0" />
+            <div className="min-w-0"><div className="font-black text-base lg:text-lg text-foreground truncate">{new Set(dateFiltered.map(j => j.categorie || '—')).size}</div><div className="text-[11px] text-muted-foreground">Catégories utilisées</div></div>
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:gap-3 [&>*]:min-w-0 mb-4">
         <div className="bg-card border border-border rounded-xl p-3 lg:p-4 relative overflow-hidden shadow-card flex items-center gap-3 sm:block">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary to-secondary" />
@@ -178,13 +193,14 @@ export default function JournalPage() {
           <div className="text-[9px] lg:text-[11px] text-muted-foreground ml-auto sm:ml-0 shrink-0">Balance</div>
         </div>
       </div>
+      )}
 
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-card">
         <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="font-extrabold text-sm text-foreground">Journal ({dateFiltered.length})</h3>
+            <h3 className="font-extrabold text-sm text-foreground">{depOnly ? 'Dépenses' : 'Journal'} ({dateFiltered.length})</h3>
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">
-              ＋ Transaction
+              {depOnly ? '＋ Dépense' : '＋ Transaction'}
             </button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
@@ -198,7 +214,7 @@ export default function JournalPage() {
             <button onClick={handleExport} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
             <button onClick={() => setShowCatManager(true)} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Gérer les catégories"><Tags className="h-3.5 w-3.5" /></button>
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">
-              ＋ Transaction
+              {depOnly ? '＋ Dépense' : '＋ Transaction'}
             </button>
           </div>
         </div>
@@ -308,11 +324,11 @@ export default function JournalPage() {
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouvelle Transaction</DialogTitle>
+            <DialogTitle>{depOnly ? 'Nouvelle dépense' : 'Nouvelle Transaction'}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-3.5">
-            {/* Type first */}
-            <div className="flex flex-col gap-1.5">
+            {/* Type first (masqué dans le module Dépenses) */}
+            <div className={depOnly ? 'hidden' : 'flex flex-col gap-1.5'}>
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Type</label>
               <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.type} onChange={e => setForm({ ...form, type: e.target.value, libelle: '', montant: 0, facture_id: '', categorie: '' })}>
                 <option>Recette</option>

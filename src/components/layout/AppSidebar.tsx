@@ -3,26 +3,38 @@ import { useNavigate } from 'react-router-dom';
 import { DarkModeToggle } from '@/components/DarkModeToggle';
 import { Section, sectionPaths } from '@/types';
 import { useIsAdmin } from '@/hooks/useAdmin';
+import { activeModules, type ModuleId } from '@/lib/modules';
 
-const navItems: { section: Section; icon: string; label: string; badge?: boolean }[] = [
-  { section: 'dashboard', icon: '📊', label: 'Tableau de bord' },
-  { section: 'clients', icon: '👥', label: 'Clients', badge: true },
-  { section: 'factures', icon: '🧾', label: 'Factures', badge: true },
-  { section: 'devis', icon: '📋', label: 'Devis' },
-  { section: 'recus', icon: '🧾', label: 'Reçus' },
-  { section: 'avoirs', icon: '📝', label: 'Avoirs' },
-  { section: 'produits', icon: '📦', label: 'Produits & Services' },
-  { section: 'journal', icon: '📒', label: 'Journal' },
-  { section: 'caisse', icon: '🏦', label: 'Caisse & Paiements' },
-  { section: 'entreprise', icon: '⚙️', label: 'Infos Entreprise' },
-  { section: 'abonnement', icon: '👑', label: 'Abonnement' },
-  { section: 'archives', icon: '🗂️', label: 'Archives & Données' },
+type NavItem = { section: Section; icon: string; label: string };
+
+/** Menu par modules : un groupe n'apparaît que si son module est activé (Paramètres → Modules). */
+const NAV_GROUPS: { title: string; module?: ModuleId; items: NavItem[] }[] = [
+  { title: 'Accueil', items: [{ section: 'dashboard', icon: '📊', label: 'Tableau de bord' }] },
+  { title: 'Ventes', module: 'ventes', items: [
+    { section: 'clients', icon: '👥', label: 'Clients' },
+    { section: 'devis', icon: '📋', label: 'Devis' },
+    { section: 'factures', icon: '🧾', label: 'Factures' },
+    { section: 'avoirs', icon: '📝', label: 'Avoirs' },
+    { section: 'recus', icon: '🧾', label: 'Reçus' },
+    { section: 'produits', icon: '📦', label: 'Produits & Services' },
+  ] },
+  { title: 'Dépenses', module: 'depenses', items: [{ section: 'depenses', icon: '💸', label: 'Dépenses' }] },
+  { title: 'Trésorerie', module: 'tresorerie', items: [
+    { section: 'caisse', icon: '🏦', label: 'Caisse & comptes' },
+    { section: 'journal', icon: '📒', label: 'Journal' },
+  ] },
+  { title: 'Paramètres', items: [
+    { section: 'entreprise', icon: '⚙️', label: 'Entreprise & modules' },
+    { section: 'abonnement', icon: '👑', label: 'Abonnement' },
+    { section: 'archives', icon: '🗂️', label: 'Archives & Données' },
+  ] },
 ];
 
 export default function AppSidebar() {
   const { currentSection, sidebarOpen, setSidebarOpen, clients, factures, entreprise, userName, logout, subscription } = useApp();
   const navigate = useNavigate();
   const { isAdmin } = useIsAdmin();
+  const mods = activeModules((entreprise.data as { modules?: string[] | null } | undefined)?.modules);
 
   const pendingCount = factures.data.filter(f => f.statut === 'En attente' || f.statut === 'En retard').length;
   const initials = userName.split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || 'U';
@@ -52,69 +64,40 @@ export default function AppSidebar() {
           <DarkModeToggle />
         </div>
 
-        <nav className="flex-1 px-2.5 py-2 overflow-y-auto">
-          <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Principal</div>
-          {navItems.slice(0, 5).map(item => (
-            <button
-              key={item.section}
-              onClick={() => goTo(item.section)}
-              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
-                ${currentSection === item.section
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
-                  : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
-                }`}
-            >
-              <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
-              <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0 transition-transform group-hover:scale-110">
-                {item.icon}
-              </span>
-              <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
-              {item.section === 'clients' && clients.data.length > 0 && (
-                <span className="min-w-[18px] h-[18px] bg-primary text-primary-foreground text-[10px] font-bold rounded-full px-1.5 inline-flex items-center justify-center">{clients.data.length}</span>
-              )}
-              {item.section === 'factures' && pendingCount > 0 && (
-                <span className="min-w-[18px] h-[18px] bg-accent text-accent-foreground text-[10px] font-bold rounded-full px-1.5 inline-flex items-center justify-center">{pendingCount}</span>
-              )}
-            </button>
-          ))}
-
-          <div className="h-px bg-sidebar-border my-1.5 mx-2" />
-          <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Trésorerie</div>
-          {navItems.slice(5, 7).map(item => (
-            <button
-              key={item.section}
-              onClick={() => goTo(item.section)}
-              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
-                ${currentSection === item.section
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
-                  : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
-                }`}
-            >
-              <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
-              <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0">{item.icon}</span>
-              <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
-            </button>
-          ))}
-
-          <div className="h-px bg-sidebar-border my-1.5 mx-2" />
-          <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Administration</div>
-          {navItems.slice(7).map(item => (
-            <button
-              key={item.section}
-              onClick={() => goTo(item.section)}
-              className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
-                ${currentSection === item.section
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
-                  : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
-                }`}
-            >
-              <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
-              <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0">{item.icon}</span>
-              <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
-            </button>
+        <nav className="flex-1 px-2.5 py-2 overflow-y-auto" aria-label="Menu des modules">
+          {NAV_GROUPS.filter(g => !g.module || mods.has(g.module)).map((g, gi) => (
+            <div key={g.title}>
+              {gi > 0 && <div className="h-px bg-sidebar-border my-1.5 mx-2" />}
+              <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">{g.title}</div>
+              {g.items.map(item => (
+                <button
+                  key={item.section}
+                  onClick={() => goTo(item.section)}
+                  aria-current={currentSection === item.section ? 'page' : undefined}
+                  className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
+                    ${currentSection === item.section
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
+                      : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-foreground'
+                    }`}
+                >
+                  <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
+                  <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0 transition-transform group-hover:scale-110">{item.icon}</span>
+                  <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.label}</span>
+                  {item.section === 'clients' && clients.data.length > 0 && (
+                    <span className="min-w-[18px] h-[18px] bg-primary text-primary-foreground text-[10px] font-bold rounded-full px-1.5 inline-flex items-center justify-center">{clients.data.length}</span>
+                  )}
+                  {item.section === 'factures' && pendingCount > 0 && (
+                    <span className="min-w-[18px] h-[18px] bg-accent text-accent-foreground text-[10px] font-bold rounded-full px-1.5 inline-flex items-center justify-center">{pendingCount}</span>
+                  )}
+                </button>
+              ))}
+            </div>
           ))}
 
           {isAdmin && (
+            <>
+            <div className="h-px bg-sidebar-border my-1.5 mx-2" />
+            <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">Administration</div>
             <button
               onClick={() => goTo('admin')}
               className={`w-full flex items-center h-12 lg:h-[38px] px-2 rounded-lg text-[15px] lg:text-[13px] font-medium mb-px transition-all relative overflow-hidden group
@@ -128,6 +111,7 @@ export default function AppSidebar() {
               <span className="flex-1 text-left text-[15px] lg:text-[13px]">Backoffice Admin</span>
               <span className="text-[9px] font-bold bg-accent/15 text-accent px-1.5 py-0.5 rounded">PRO</span>
             </button>
+            </>
           )}
         </nav>
 

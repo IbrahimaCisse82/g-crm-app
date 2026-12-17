@@ -8,6 +8,7 @@ import LockScreen from '@/components/LockScreen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import ModuleRoute from '@/components/ModuleRoute';
 // Pages du premier écran chargées immédiatement, le reste en lazy loading
 import LoginPage from '@/pages/LoginPage';
 import LandingPage from '@/pages/LandingPage';
@@ -98,8 +99,9 @@ function AppContent() {
             <Route path="/recus" element={<RecusPage />} />
             <Route path="/avoirs" element={<AvoirsPage />} />
             <Route path="/produits" element={<ProductsPage />} />
-            <Route path="/journal" element={<JournalPage />} />
-            <Route path="/caisse" element={<CashPage />} />
+            <Route path="/depenses" element={<ModuleRoute module="depenses"><JournalPage key="depenses" mode="depenses" /></ModuleRoute>} />
+            <Route path="/journal" element={<ModuleRoute module="tresorerie"><JournalPage key="journal" /></ModuleRoute>} />
+            <Route path="/caisse" element={<ModuleRoute module="tresorerie"><CashPage /></ModuleRoute>} />
             <Route path="/entreprise" element={<CompanyPage />} />
             <Route path="/abonnement" element={<SubscriptionPage />} />
             <Route path="/archives" element={<ArchivesPage />} />
