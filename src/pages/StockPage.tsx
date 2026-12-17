@@ -116,7 +116,7 @@ export default function StockPage() {
               <div className="text-[11px] text-muted-foreground truncate">{m.type} · {m.motif || '—'}{m.reference ? ` · ${m.reference}` : ''}</div></div>
             <span className="text-[11px] text-muted-foreground shrink-0">{formatDate(m.date_mouvement)}</span>
           </div>
-        )) : <Empty icon={<ClipboardCheck className="h-8 w-8" />} text="Aucun mouvement" />}
+        )) : <Empty icon={<ClipboardCheck className="h-8 w-8" />} text={mouvements.isLoading ? 'Chargement…' : 'Aucun mouvement'} />}
       </Panel>
 
       <Dialog open={!!mv} onOpenChange={o => !o && setMv(null)}>

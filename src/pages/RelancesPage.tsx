@@ -43,10 +43,10 @@ export default function RelancesPage() {
     .sort((a, b) => b.retard - a.retard), [factures.data, clients.data, relances.data, today]);
 
   const inBucket = (r: typeof rows[0], b: Bucket) => b === 'all' ? true
-    : b === 'bientot' ? r.retard < 0 && r.retard >= -7
-    : b === '1-30' ? r.retard >= 0 && r.retard <= 30 : b === '31-60' ? r.retard > 30 && r.retard <= 60
+    : b === 'bientot' ? r.retard <= 0 && r.retard >= -7
+    : b === '1-30' ? r.retard >= 1 && r.retard <= 30 : b === '31-60' ? r.retard > 30 && r.retard <= 60
     : b === '61-90' ? r.retard > 60 && r.retard <= 90 : r.retard > 90;
-  const echues = rows.filter(r => r.retard >= 0);
+  const echues = rows.filter(r => r.retard > 0);
   const list = rows.filter(r => inBucket(r, bucket));
 
   const message = (r: typeof rows[0]) => {
@@ -70,7 +70,7 @@ export default function RelancesPage() {
     } catch (e: unknown) { toast.error(errorMessage(e, "Impossible d'enregistrer la relance")); }
   };
 
-  const tone = (d: number) => d < 0 ? 'muted' : d <= 30 ? 'warning' : 'danger';
+  const tone = (d: number) => d <= 0 ? 'muted' : d <= 30 ? 'warning' : 'danger';
   const sum = (b: Bucket) => rows.filter(r => inBucket(r, b)).reduce((s, r) => s + r.reste, 0);
 
   return (
@@ -83,7 +83,7 @@ export default function RelancesPage() {
       </div>
       <Panel title={`Relances (${list.length})`} subtitle="Factures non soldées échues ou arrivant à échéance dans 7 jours. Un clic prépare le message ; vous l’envoyez depuis WhatsApp, vos SMS ou votre messagerie.">
         <div className="px-4 py-2 border-b border-border flex gap-2 overflow-x-auto no-scrollbar">
-          {([['all', 'Toutes'], ['bientot', 'Échéance sous 7 j'], ['1-30', '1–30 j'], ['31-60', '31–60 j'], ['61-90', '61–90 j'], ['90+', '+90 j']] as [Bucket, string][])
+          {([['all', 'Toutes'], ['bientot', 'À échéance (7 j)'], ['1-30', '1–30 j'], ['31-60', '31–60 j'], ['61-90', '61–90 j'], ['90+', '+90 j']] as [Bucket, string][])
             .map(([b, l]) => <button key={b} className={chip(bucket === b)} onClick={() => setBucket(b)}>{l}</button>)}
         </div>
         {list.length ? list.map(r => (
