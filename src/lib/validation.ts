@@ -140,3 +140,24 @@ export function echeanceParDefaut(dateISO: string, conditions: string | null | u
   d.setUTCDate(d.getUTCDate() + Number(m[1]));
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Stock insuffisant pour une facture ? Compare, pour chaque article suivi en stock (même nom),
+ * la quantité facturée au stock disponible (en rendant les quantités de la version précédente si on modifie).
+ */
+export function stockShortage(
+  lines: { nom: string; quantite: number }[],
+  produits: { nom: string; suivi_stock?: boolean; stock_qte?: number; unite?: string | null }[],
+  previous: { nom: string; quantite: number }[] | null = [],
+): string | null {
+  const need = new Map<string, number>();
+  lines.forEach(l => need.set(norm(l.nom), (need.get(norm(l.nom)) || 0) + (Number(l.quantite) || 0)));
+  (previous || []).forEach(l => need.set(norm(l.nom), (need.get(norm(l.nom)) || 0) - (Number(l.quantite) || 0)));
+  for (const p of produits) {
+    if (!p.suivi_stock) continue;
+    const q = need.get(norm(p.nom)) || 0;
+    const dispo = Number(p.stock_qte || 0);
+    if (q > dispo) return `Stock insuffisant pour « ${p.nom} » : ${dispo} ${p.unite || ''} disponible(s)`.replace(/\s+\)/, ')').trim();
+  }
+  return null;
+}

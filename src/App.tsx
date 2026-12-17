@@ -18,6 +18,11 @@ const CGUPage = lazy(() => import('@/pages/CGUPage'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
 const DataProtectionPage = lazy(() => import('@/pages/DataProtectionPage'));
 const AppLayout = lazy(() => import('@/components/layout/AppLayout'));
+const RelancesPage = lazy(() => import('@/pages/RelancesPage'));
+const FournisseursPage = lazy(() => import('@/pages/FournisseursPage'));
+const AchatsPage = lazy(() => import('@/pages/AchatsPage'));
+const StockPage = lazy(() => import('@/pages/StockPage'));
+const RapportsPage = lazy(() => import('@/pages/RapportsPage'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const ClientsPage = lazy(() => import('@/pages/ClientsPage'));
 const InvoicesPage = lazy(() => import('@/pages/InvoicesPage'));
@@ -100,6 +105,11 @@ function AppContent() {
             <Route path="/avoirs" element={<AvoirsPage />} />
             <Route path="/produits" element={<ProductsPage />} />
             <Route path="/depenses" element={<ModuleRoute module="depenses"><JournalPage key="depenses" mode="depenses" /></ModuleRoute>} />
+            <Route path="/relances" element={<ModuleRoute module="relances"><RelancesPage /></ModuleRoute>} />
+            <Route path="/fournisseurs" element={<ModuleRoute module="achats"><FournisseursPage /></ModuleRoute>} />
+            <Route path="/achats" element={<ModuleRoute module="achats"><AchatsPage /></ModuleRoute>} />
+            <Route path="/stock" element={<ModuleRoute module="stock"><StockPage /></ModuleRoute>} />
+            <Route path="/rapports" element={<ModuleRoute module="rapports"><RapportsPage /></ModuleRoute>} />
             <Route path="/journal" element={<ModuleRoute module="tresorerie"><JournalPage key="journal" /></ModuleRoute>} />
             <Route path="/caisse" element={<ModuleRoute module="tresorerie"><CashPage /></ModuleRoute>} />
             <Route path="/entreprise" element={<CompanyPage />} />

@@ -3,7 +3,7 @@ import { activeModules, isSectionEnabled } from '@/lib/modules';
 
 describe('modules activables', () => {
   it('active tout pour un compte existant (liste absente)', () => {
-    expect([...activeModules(null)].sort()).toEqual(['depenses', 'tresorerie', 'ventes']);
+    expect([...activeModules(null)].sort()).toEqual(['achats', 'depenses', 'rapports', 'relances', 'stock', 'tresorerie', 'ventes']);
   });
   it('garde toujours Ventes et ignore les modules inconnus', () => {
     expect([...activeModules(['depenses', 'inconnu'])].sort()).toEqual(['depenses', 'ventes']);
