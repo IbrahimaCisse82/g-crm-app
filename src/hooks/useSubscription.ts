@@ -16,10 +16,10 @@ export interface SubscriptionLimits {
 
 /**
  * Offre de lancement : toutes les fonctionnalités Pro sont offertes
- * gratuitement à tous les comptes jusqu'au 31 décembre 2026 inclus.
+ * gratuitement à tous les comptes jusqu'au 31 mars 2027 inclus.
  * (Doit rester aligné avec public.get_user_plan côté base de données.)
  */
-export const PROMO_END = new Date('2026-12-31T23:59:59Z');
+export const PROMO_END = new Date('2027-03-31T23:59:59Z');
 export const isPromoActive = () => Date.now() <= PROMO_END.getTime();
 
 export const FREE_LIMITS: SubscriptionLimits = {
@@ -94,7 +94,7 @@ export function useSubscription() {
     return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
   }, [query.data, plan]);
 
-  // Offre de lancement : accès complet pour tout le monde jusqu'au 31/12/2026
+  // Offre de lancement : accès complet pour tout le monde jusqu'au 31/03/2027
   const promo = isPromoActive();
   const limits: SubscriptionLimits = promo || plan === 'pro' ? PRO_LIMITS : FREE_LIMITS;
 

@@ -292,7 +292,7 @@ function PricingSection() {
     <div className="space-y-3">
       <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm text-muted-foreground">
         <strong className="text-foreground">Offre de lancement active :</strong> toutes les fonctionnalités Pro
-        sont offertes à tous les comptes jusqu'au 31 décembre 2026. Les tarifs ci-dessous s'appliqueront
+        sont offertes à tous les comptes jusqu'au 31 mars 2027. Les tarifs ci-dessous s'appliqueront
         automatiquement à partir du 1er janvier 2027.
       </div>
 
