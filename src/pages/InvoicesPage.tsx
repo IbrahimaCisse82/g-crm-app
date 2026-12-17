@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { HelpTip } from '@/components/ux/HelpTip';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { checkDocDate, maxDate, todayISO, lineError } from '@/lib/validation';
+import { checkDocDate, maxDate, todayISO, lineError, echeanceParDefaut } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { PdfPreview } from '@/components/PdfPreview';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
@@ -109,6 +109,7 @@ export default function InvoicesPage() {
       ...defaultForm,
       conditions_paiement: entreprise.data?.conditions_paiement_defaut || '',
       penalites_retard: penalitesPourPays(entreprise.data?.penalites_retard_defaut, resolveCountry(entreprise.data)),
+      date_echeance: echeanceParDefaut(defaultForm.date_facture, entreprise.data?.conditions_paiement_defaut) || '',
     });
     setArticles([{ nom: '', quantite: 1, prix_unitaire: 0 }]);
     setShowModal(true);
@@ -217,7 +218,8 @@ export default function InvoicesPage() {
       retenue_source_pct: Number(f.retenue_source_pct) || 0,
       montant_retenue: Number(f.montant_retenue) || 0,
       net_a_payer: f.net_a_payer ?? f.montant_ttc,
-      mode_paiement: f.mode_paiement,
+      // Modes réellement encaissés (ex. « Wave, Espèce »), sinon le mode prévu à l'émission
+      mode_paiement: [...new Set(journal.data.filter(j => j.facture_id === f.id && j.type === 'Recette').map(j => j.mode_paiement).filter(Boolean))].join(', ') || f.mode_paiement,
       notes: f.notes,
       conditions_paiement: f.conditions_paiement,
       penalites_retard: f.penalites_retard,
@@ -415,7 +417,7 @@ export default function InvoicesPage() {
       </div>
 
       <UpgradePrompt open={showUpgrade} onClose={() => setShowUpgrade(false)} feature={`Plus de ${subscription.limits.maxInvoicesPerMonth} factures/mois`} />
-      <ConfirmDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title={`Supprimer la facture ${deleteTarget?.numero} ?`} description="Cette action est irréversible. Les écritures journal liées seront également supprimées." onConfirm={del} confirmLabel="Supprimer" />
+      <ConfirmDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title={`Supprimer la facture ${deleteTarget?.numero} ?`} description="La facture n'a reçu ni paiement ni avoir : elle sera archivée (récupérable dans « Archives & Données »)." onConfirm={del} confirmLabel="Supprimer" />
 
       {/* Payment modal */}
       <Dialog open={!!payTarget} onOpenChange={(open) => { if (!open) setPayTarget(null); }}>
