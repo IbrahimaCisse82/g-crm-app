@@ -46,3 +46,31 @@ describe('règles de gestion', () => {
     expect(sameNumber('70 000 00 00', '70.000.00-00')).toBe(true);
   });
 });
+
+import { isWholeAmount, lineError, norm } from '@/lib/validation';
+import { computePayment, computeDocumentTotals } from '@/lib/invoiceCalc';
+
+describe('montants entiers en FCFA (test du 17/12)', () => {
+  it('refuse les prix avec centimes', () => {
+    expect(isWholeAmount(25000)).toBe(true);
+    expect(isWholeAmount(0)).toBe(true);
+    expect(isWholeAmount(25000.4)).toBe(false);
+    expect(isWholeAmount(-1)).toBe(false);
+    expect(lineError({ quantite: 1, prix_unitaire: 10000.5 })).toMatch(/entier/);
+    expect(lineError({ quantite: 0.5, prix_unitaire: 150000 })).toBeNull();
+    expect(lineError({ quantite: 0, prix_unitaire: 1000 })).toMatch(/quantité/);
+  });
+  it('arrondit le HT quand la quantité est fractionnaire', () => {
+    const t = computeDocumentTotals([{ quantite: 0.5, prix_unitaire: 25001, tva_pct: 18 }], 18);
+    expect(Number.isInteger(t.totalHT)).toBe(true);
+    expect(Number.isInteger(t.totalTTC)).toBe(true);
+  });
+  it('un reliquat de centimes ne bloque pas une facture', () => {
+    const r = computePayment(88500, 88000.4, 500);
+    expect(r.isFullyPaid).toBe(true);
+  });
+  it('compare les noms sans tenir compte de la casse ni des accents', () => {
+    expect(norm('  TEST  E2E Conseil ')).toBe(norm('test e2e conseil'));
+    expect(norm('Élodie')).toBe(norm('elodie'));
+  });
+});

@@ -33,7 +33,7 @@ export function useClients() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('clients').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'clients', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
@@ -69,7 +69,7 @@ export function useFactures() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('factures').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'factures', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
@@ -111,7 +111,7 @@ export function useDevis() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('devis').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'devis', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
@@ -153,7 +153,7 @@ export function useProduits() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('produits').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'produits', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
@@ -183,7 +183,7 @@ export function useJournal() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('journal').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'journal', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
@@ -225,7 +225,7 @@ export function useComptesTresorerie() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('comptes_tresorerie').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'comptes_tresorerie', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
@@ -261,7 +261,7 @@ export function useCategories() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from('categories').update({ deleted_at: new Date().toISOString() } as any).eq('id', id).is('deleted_at', null);
+    const { error } = await supabase.rpc('archive_record' as never, { _table: 'categories', _id: id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };

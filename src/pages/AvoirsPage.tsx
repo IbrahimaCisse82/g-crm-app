@@ -13,7 +13,7 @@ import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { HelpTip } from '@/components/ux/HelpTip';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { montantAvoirable, checkDocDate } from '@/lib/validation';
+import { montantAvoirable, checkDocDate, lineError } from '@/lib/validation';
 import { downloadPdf } from '@/utils/generatePdf';
 import { useProGate } from '@/hooks/useProGate';
 import { formatDate } from '@/lib/formatDate';
@@ -76,7 +76,6 @@ export default function AvoirsPage() {
 
   const actionsFor = (a: typeof avoirs.data[0]): RowAction[] => [
     { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(limits.canExportPdf, 'Export PDF', () => generateAvoirPdf(a)) },
-    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: a.id, numero: a.numero }) },
   ];
 
   const save = async () => {
@@ -85,7 +84,7 @@ export default function AvoirsPage() {
     const valid = articles.filter(a => a.nom);
     if (!valid.length) { fieldError('Désignation', 'Ajoutez au moins un article à créditer'); return; }
     const fac = factures.data.find(f => f.id === form.facture_id);
-    if (valid.some(a => Number(a.quantite) <= 0 || Number(a.prix_unitaire) < 0)) { fieldError('Qté', 'La quantité doit être supérieure à 0 et le prix positif'); return; }
+    { const bad = valid.map(lineError).find(Boolean); if (bad) { fieldError(bad.startsWith('Le prix') ? 'Prix' : 'Qté', bad); return; } }
     if (!form.motif.trim()) { fieldError('Motif', "Indiquez le motif de l'avoir (retour, remise, erreur…)"); return; }
     const dateErr = checkDocDate(form.date_avoir, "La date de l'avoir", { notBefore: fac?.date_facture, notBeforeReason: `date de ${fac?.numero}` });
     if (dateErr) { fieldError('Date', dateErr); return; }
@@ -270,7 +269,7 @@ export default function AvoirsPage() {
           <div className="bg-background border border-border rounded-lg p-3 mb-3.5">
             <div className="flex justify-between text-xs mb-1"><span>Total HT</span><span className="font-bold">{fmt(totalHT)}</span></div>
             <div className="flex justify-between text-xs mb-1"><span>TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>
-            <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Total avoir TTC</span><span className="text-destructive">−{fmt(totalTTC)}</span></div>
+            <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Total avoir TTC</span><span className="text-destructive">{totalTTC > 0 ? '−' : ''}{fmt(totalTTC)}</span></div>
           </div>
           <div className="flex flex-col gap-1.5 mb-3">
             <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Motif</label>

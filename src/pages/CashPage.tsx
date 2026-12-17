@@ -7,7 +7,7 @@ import { CardSkeleton } from '@/components/LoadingSkeleton';
 import { toast } from 'sonner';
 import { HelpTip } from '@/components/ux/HelpTip';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { isValidPhone, sameNumber } from '@/lib/validation';
+import { isValidPhone, sameNumber, isWholeAmount } from '@/lib/validation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
 
@@ -72,6 +72,7 @@ export default function CashPage() {
     if (!form.numero) { fieldError('Numéro', 'Saisissez le numéro Mobile Money'); return; }
     if (!isValidPhone(form.numero)) { fieldError('Numéro', 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)'); return; }
     if (Number(form.solde) < 0) { fieldError('Solde initial', 'Le solde initial ne peut pas être négatif'); return; }
+    if (!isWholeAmount(Number(form.solde))) { fieldError('Solde initial', 'Saisissez un montant entier en FCFA, sans centimes'); return; }
     if (comptes.data.some(c => c.id !== editId && c.operateur === form.operateur && sameNumber(c.numero, form.numero))) {
       fieldError('Numéro', `Un compte ${form.operateur} avec ce numéro existe déjà`); return;
     }
@@ -146,8 +147,8 @@ export default function CashPage() {
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <div className="text-[11px] text-muted-foreground tabular-nums flex flex-wrap gap-x-2">
                     <span className="whitespace-nowrap">Initial {fmt(mm.solde)}</span>
-                    <span className="whitespace-nowrap text-success">+{fmt(mIn)}</span>
-                    <span className="whitespace-nowrap text-destructive">−{fmt(mOut)}</span>
+                    {mIn > 0 && <span className="whitespace-nowrap text-success">Entrées +{fmt(mIn)}</span>}
+                    {mOut > 0 && <span className="whitespace-nowrap text-destructive">Sorties −{fmt(mOut)}</span>}
                   </div>
                   <div className="flex gap-1 ml-auto">
                     <button onClick={() => openEdit(mm)} aria-label={`Modifier ${mm.operateur} ${mm.numero}`} className="h-9 px-2.5 rounded-lg text-[12px] font-semibold text-muted-foreground hover:text-primary hover:bg-card inline-flex items-center gap-1"><Pencil className="h-3.5 w-3.5" /> Modifier</button>

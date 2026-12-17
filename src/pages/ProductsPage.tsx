@@ -12,6 +12,7 @@ import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { isWholeAmount, norm } from '@/lib/validation';
 import { errorMessage } from '@/lib/errors';
 
 export default function ProductsPage() {
@@ -51,6 +52,8 @@ export default function ProductsPage() {
     clearFieldErrors();
     if (!form.nom.trim()) { fieldError('Nom', 'Donnez un nom au produit ou service'); return; }
     if (!Number.isFinite(form.prix) || form.prix < 0) { fieldError('Prix', 'Le prix ne peut pas être négatif'); return; }
+    if (!isWholeAmount(form.prix)) { fieldError('Prix', 'Le prix doit être un montant entier en FCFA, sans centimes'); return; }
+    if (produits.data.some(p => p.id !== editId && norm(p.nom) === norm(form.nom))) { fieldError('Nom', 'Un produit ou service porte déjà ce nom'); return; }
     try {
       if (editId) await produits.update(editId, form);
       else await produits.add(form);

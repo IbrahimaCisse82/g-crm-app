@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { checkDocDate } from '@/lib/validation';
+import { checkDocDate, lineError } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
@@ -121,8 +121,8 @@ export default function QuotesPage() {
     if (!form.client_id) { fieldError('Client', 'Choisissez le client'); return; }
     if (articles.every(a => !a.nom?.trim())) { fieldError('Désignation', 'Ajoutez au moins un article (désignation)'); return; }
     const validArticles = articles.filter(a => a.nom);
-    if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { fieldError('Qté', 'La quantité doit être supérieure à 0 et le prix positif'); return; }
-    const ht = validArticles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0);
+    { const bad = validArticles.map(lineError).find(Boolean); if (bad) { fieldError(bad.startsWith('Le prix') ? 'Prix' : 'Qté', bad); return; } }
+    const ht = Math.round(validArticles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0));
     const tvaMontant = Math.round(ht * tva / 100);
     const ttc = ht + tvaMontant;
     if (ttc <= 0) { fieldError('Prix', 'Le montant du devis doit être supérieur à 0 : indiquez un prix'); return; }

@@ -47,6 +47,7 @@ export function computeDocumentTotals(
     groups.set(rate, g);
   }
 
+  totalHT = Math.round(totalHT);
   const totalTVA = Math.round(tvaBrute);
   const totalTTC = totalHT + totalTVA;
   const pct = Math.max(0, num(retenuePct));
@@ -60,16 +61,17 @@ export function computeDocumentTotals(
     netAPayer: totalTTC - montantRetenue,
     tvaParTaux: Array.from(groups.entries())
       .sort(([a], [b]) => a - b)
-      .map(([rate, g]) => ({ rate, base: g.base, tva: g.tva })),
+      .map(([rate, g]) => ({ rate, base: Math.round(g.base), tva: Math.round(g.tva) })),
   };
 }
 
 /** Répartition d'un encaissement sur une facture (total ou partiel). */
 export function computePayment(montantTTC: number, dejaRegle: number, amount: number) {
-  const reste = montantTTC - (dejaRegle || 0);
+  // FCFA : on raisonne en francs entiers (un reliquat de centimes ne bloque jamais une facture).
+  const reste = Math.round(montantTTC - (dejaRegle || 0));
   if (!amount || !Number.isFinite(amount) || amount <= 0) throw new Error('Montant invalide');
   if (amount > reste) throw new Error('Le montant ne peut pas dépasser le reste dû');
   const newRegle = (dejaRegle || 0) + amount;
-  const isFullyPaid = newRegle >= montantTTC;
+  const isFullyPaid = Math.round(montantTTC - newRegle) <= 0;
   return { reste, newRegle, isFullyPaid, statut: (isFullyPaid ? 'Payée' : 'Partielle') as 'Payée' | 'Partielle' };
 }

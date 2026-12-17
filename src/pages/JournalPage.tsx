@@ -22,6 +22,12 @@ import { CategoriesManager } from '@/components/CategoriesManager';
 import { errorMessage } from '@/lib/errors';
 import { montantDu } from '@/lib/fiscal';
 
+/** Écritures adossées à une pièce émise (facture payée ou reçu) : on ne les supprime pas, on émet un avoir. */
+const isLockedEntry = (j: { facture_id: string | null; categorie: string | null }) => !!j.facture_id || j.categorie === 'Encaissement divers';
+const lockReason = (j: { facture_id: string | null }) => j.facture_id
+  ? "Paiement lié à une facture : pour l'annuler, émettez un avoir"
+  : 'Encaissement lié à un reçu émis : il est conservé (pièce comptable)';
+
 export default function JournalPage() {
   const { journal, factures, comptes, fmt, cliName, createModalTrigger, categories } = useApp();
   const [filter, setFilter] = useState('all');
@@ -71,7 +77,7 @@ export default function JournalPage() {
   const handleSelectInvoice = (factureId: string) => {
     const inv = pendingInvoices.find(f => f.id === factureId);
     if (!inv) { setForm({ ...form, facture_id: '', libelle: '', montant: 0 }); return; }
-    const reste = montantDu(inv) - (inv.montant_regle || 0);
+    const reste = Math.round(montantDu(inv) - (inv.montant_regle || 0));
     setForm({
       ...form,
       facture_id: inv.id,
@@ -222,10 +228,10 @@ export default function JournalPage() {
                   <span className={`font-bold text-sm ${j.type === 'Recette' ? 'text-success' : 'text-destructive'}`}>
                     {j.type === 'Recette' ? '+' : '-'}{fmt(j.montant || 0)}
                   </span>
-                  {j.facture_id ? (
-                    <span title="Paiement lié à une facture : pour l'annuler, émettez un avoir" aria-label="Écriture liée à une facture" className="w-10 h-10 inline-flex items-center justify-center text-muted-foreground"><Lock className="h-4 w-4" /></span>
+                  {isLockedEntry(j) ? (
+                    <span title={lockReason(j)} aria-label={lockReason(j)} className="w-10 h-10 inline-flex items-center justify-center text-muted-foreground"><Lock className="h-4 w-4" /></span>
                   ) : (
-                    <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} aria-label="Supprimer l'écriture" className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Trash2 className="h-4 w-4" /></button>
+                    <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} aria-label={`Supprimer l'écriture « ${j.libelle} »`} className="bg-background border border-border text-muted-foreground w-10 h-10 inline-flex items-center justify-center rounded-lg"><Trash2 className="h-4 w-4" /></button>
                   )}
                 </div>
               </div>
@@ -270,10 +276,10 @@ export default function JournalPage() {
                       {j.type === 'Recette' ? '+' : '-'}{fmt(j.montant || 0)}
                     </td>
                     <td className="px-3.5 py-3 text-sm border-b border-border">
-                      {j.facture_id ? (
-                        <span title="Paiement lié à une facture : pour l'annuler, émettez un avoir" className="inline-flex px-2 py-1 text-muted-foreground"><Lock className="h-3.5 w-3.5" /></span>
+                      {isLockedEntry(j) ? (
+                        <span title={lockReason(j)} aria-label={lockReason(j)} className="inline-flex px-2 py-1 text-muted-foreground"><Lock className="h-3.5 w-3.5" /></span>
                       ) : (
-                        <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} aria-label="Supprimer l'écriture" className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => setDeleteTarget({ id: j.id, libelle: j.libelle })} aria-label={`Supprimer l'écriture « ${j.libelle} »`} className="bg-background border-[1.5px] border-border text-muted-foreground px-2 py-1 rounded-md text-xs hover:border-destructive hover:text-destructive transition-all"><Trash2 className="h-3.5 w-3.5" /></button>
                       )}
                     </td>
                   </tr>
@@ -325,7 +331,7 @@ export default function JournalPage() {
                 >
                   <option value="">— Sélectionner une facture —</option>
                   {pendingInvoices.map(f => {
-                    const reste = montantDu(f) - (f.montant_regle || 0);
+                    const reste = Math.round(montantDu(f) - (f.montant_regle || 0));
                     return (
                       <option key={f.id} value={f.id}>
                         {f.numero} — {cliName(f.client_id)} — Reste: {fmt(reste)}
