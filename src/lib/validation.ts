@@ -89,7 +89,14 @@ export function soldeDisponible(
 }
 
 /** Deux numéros identiques une fois les espaces, points et tirets retirés. */
-export const sameNumber = (a: string, b: string) => a.replace(/\D/g, '') === b.replace(/\D/g, '');
+/** Même numéro, avec ou sans indicatif pays (+221 77 123 45 67 = 77 123 45 67). */
+export const sameNumber = (a: string, b: string) => {
+  const da = a.replace(/\D/g, '').replace(/^00/, ''), db = b.replace(/\D/g, '').replace(/^00/, '');
+  if (!da || !db) return false;
+  if (da === db) return true;
+  const k = Math.min(da.length, db.length, 9);
+  return k >= 8 && da.slice(-k) === db.slice(-k);
+};
 
 /** Identifiant fiscal (NINEA, IFU…) : au moins 7 chiffres, lettres, chiffres, espaces, tirets ou barres. */
 export function isValidIdFiscal(v: string | null | undefined): boolean {

@@ -93,3 +93,11 @@ describe('informations entreprise', () => {
     expect(companyError({ devise: '' })?.field).toBe('devise');
   });
 });
+
+describe('numéros identiques', () => {
+  it("reconnaît un numéro avec ou sans indicatif", () => {
+    expect(sameNumber('+221 77 222 33 44', '77 222 33 44')).toBe(true);
+    expect(sameNumber('00221772223344', '772223344')).toBe(true);
+    expect(sameNumber('77 222 33 44', '78 222 33 44')).toBe(false);
+  });
+});
