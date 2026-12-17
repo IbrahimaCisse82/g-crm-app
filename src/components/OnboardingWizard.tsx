@@ -8,14 +8,17 @@ import { toast } from 'sonner';
 import { errorMessage } from '@/lib/errors';
 import { companyError } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
+import ModulesPicker from '@/components/ModulesPicker';
+import { ACTIVABLE, type ModuleId } from '@/lib/modules';
 
-const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'C\'est parti'];
+const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'Modules', 'C\'est parti'];
 
 export default function OnboardingWizard() {
   const { entreprise, userName } = useApp();
   const profile = useProfile();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [modules, setModules] = useState<Set<ModuleId>>(new Set(ACTIVABLE));
   const [form, setForm] = useState({
     nom: '',
     telephone: '',
@@ -72,6 +75,7 @@ export default function OnboardingWizard() {
           devise: form.devise,
           conditions_paiement_defaut: form.conditions_paiement_defaut || null,
           penalites_retard_defaut: form.penalites_retard_defaut || null,
+          modules: [...modules],
         });
       }
       await profile.update({ onboarding_completed: true });
@@ -172,18 +176,30 @@ export default function OnboardingWizard() {
         )}
 
         {step === 3 && (
+          <div className="space-y-3">
+            <div>
+              <h2 className="text-base font-black text-foreground">Quels modules voulez-vous utiliser ?</h2>
+              <p className="text-xs text-muted-foreground mt-1">Le menu n'affichera que les modules choisis. Vous pourrez en ajouter ou en retirer à tout moment dans « Entreprise & modules ».</p>
+            </div>
+            <div className="max-h-[50vh] overflow-y-auto pr-1">
+              <ModulesPicker value={modules} onChange={setModules} />
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
           <div className="space-y-3 py-2 text-center">
             <div className="w-14 h-14 rounded-2xl bg-success/10 flex items-center justify-center mx-auto">
               <Check className="w-7 h-7 text-success" />
             </div>
             <h2 className="text-lg font-black text-foreground">Tout est prêt</h2>
             <p className="text-sm text-muted-foreground">
-              Vous pouvez modifier ces informations à tout moment dans « Infos Entreprise ».
+              Vous pouvez modifier ces informations et vos modules à tout moment dans « Entreprise & modules ».
             </p>
             <ul className="text-left text-sm space-y-1.5 bg-muted/40 rounded-xl p-3">
               <li>1. Ajoutez vos clients</li>
               <li>2. Créez votre première facture ou devis</li>
-              <li>3. Suivez vos encaissements dans le journal</li>
+              <li>3. {modules.has('tresorerie') ? 'Suivez vos encaissements et vos soldes dans la Trésorerie' : modules.has('depenses') ? 'Notez vos dépenses dans le module Dépenses' : 'Encaissez vos factures : un reçu est émis à chaque paiement'}</li>
             </ul>
           </div>
         )}

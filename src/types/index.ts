@@ -1,4 +1,4 @@
-export type Section = 'dashboard' | 'clients' | 'factures' | 'devis' | 'recus' | 'avoirs' | 'produits' | 'journal' | 'caisse' | 'entreprise' | 'abonnement' | 'archives' | 'admin';
+export type Section = 'dashboard' | 'clients' | 'factures' | 'devis' | 'recus' | 'avoirs' | 'produits' | 'depenses' | 'journal' | 'caisse' | 'entreprise' | 'abonnement' | 'archives' | 'admin';
 
 export const sectionPaths: Record<Section, string> = {
   dashboard: '/',
@@ -8,6 +8,7 @@ export const sectionPaths: Record<Section, string> = {
   recus: '/recus',
   avoirs: '/avoirs',
   produits: '/produits',
+  depenses: '/depenses',
   journal: '/journal',
   caisse: '/caisse',
   entreprise: '/entreprise',

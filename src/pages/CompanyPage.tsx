@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import BiometricSettingsCard from '@/components/BiometricSettingsCard';
 import SignatureField from '@/components/SignatureField';
+import ModulesCard from '@/components/ModulesCard';
 import { errorMessage } from '@/lib/errors';
 import { companyError } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
@@ -299,6 +300,7 @@ export default function CompanyPage() {
           </div>
         </div>
       </div>
+      <ModulesCard />
       <BiometricSettingsCard />
       <AccountDeletionCard />
     </div>
