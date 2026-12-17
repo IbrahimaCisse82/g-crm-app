@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import ModuleRoute from '@/components/ModuleRoute';
+import { getLastAccount, isStandalone } from '@/lib/lastAccount';
 // Pages du premier écran chargées immédiatement, le reste en lazy loading
 import LoginPage from '@/pages/LoginPage';
 import LandingPage from '@/pages/LandingPage';
@@ -80,7 +81,7 @@ function AppContent() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="*" element={<LandingPage />} />
+          <Route path="*" element={isStandalone() || getLastAccount() ? <Navigate to="/login" replace /> : <LandingPage />} />
         </Routes>
       </Suspense>
     );

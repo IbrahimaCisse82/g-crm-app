@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser';
+import { markBiometric } from '@/lib/lastAccount';
 
 const rpId = window.location.hostname;
 const origin = window.location.origin;
@@ -9,6 +10,8 @@ const MESSAGES: Record<string, string> = {
   'Challenge expiré ou introuvable': 'La demande a expiré. Réessayez.',
   'Vérification échouée': "La vérification de l'empreinte a échoué. Réessayez.",
   Unauthorized: 'Votre session a expiré. Reconnectez-vous.',
+  'Aucune empreinte enregistrée': "Aucune empreinte n'est enregistrée pour ce compte : connectez-vous avec votre mot de passe puis activez-la dans « Entreprise & modules ».",
+  'Compte inconnu sur cet appareil': 'Compte inconnu sur cet appareil : connectez-vous avec votre mot de passe.',
 };
 
 async function invoke<T = any>(fn: string, body: any): Promise<T> {
@@ -46,6 +49,19 @@ export async function registerBiometric(deviceLabel?: string): Promise<void> {
     origin,
     device_label: deviceLabel ?? friendlyDeviceLabel(),
   });
+  markBiometric(true);
+}
+
+/**
+ * Connexion par empreinte / Face ID depuis l'écran de reconnexion (aucune session ouverte).
+ * Le serveur vérifie la signature de l'appareil puis renvoie un jeton à usage unique échangé contre une session.
+ */
+export async function loginWithBiometric(userId: string): Promise<void> {
+  const begin = await invoke<{ options: any }>('webauthn-login-begin', { user_id: userId, origin });
+  const assertion = await startAuthentication(begin.options);
+  const fin = await invoke<{ token_hash: string }>('webauthn-login-finish', { user_id: userId, response: assertion, origin });
+  const { error } = await supabase.auth.verifyOtp({ token_hash: fin.token_hash, type: 'magiclink' });
+  if (error) throw error;
 }
 
 export async function verifyBiometric(): Promise<boolean> {
@@ -60,6 +76,7 @@ export async function hasRegisteredBiometric(): Promise<boolean> {
     .from('webauthn_credentials')
     .select('id', { count: 'exact', head: true });
   if (error) return false;
+  markBiometric((count ?? 0) > 0);
   return (count ?? 0) > 0;
 }
 

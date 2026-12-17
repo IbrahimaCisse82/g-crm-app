@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Fingerprint, UserRound } from 'lucide-react';
+import { getLastAccount, clearLastAccount, type LastAccount } from '@/lib/lastAccount';
+import { loginWithBiometric, isPlatformAuthenticatorAvailable } from '@/lib/webauthn';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -15,6 +18,28 @@ export default function LoginPage() {
   const [suEmail, setSuEmail] = useState('');
   const [suPw, setSuPw] = useState('');
   const [loading, setLoading] = useState(false);
+  // Dernier compte ouvert sur cet appareil : reconnexion rapide (comme une application mobile)
+  const [last, setLast] = useState<LastAccount | null>(() => getLastAccount());
+  const [bioOk, setBioOk] = useState(false);
+  const [bioLoading, setBioLoading] = useState(false);
+  useEffect(() => { if (last) setEmail(last.email); }, [last]);
+  useEffect(() => { void isPlatformAuthenticatorAvailable().then(setBioOk); }, []);
+  const firstName = (last?.name || last?.email || '').split(/[ @]/)[0];
+
+  const handleBiometric = async () => {
+    if (!last) return;
+    setBioLoading(true);
+    try {
+      await loginWithBiometric(last.id);
+    } catch (e: unknown) {
+      const m = e instanceof Error ? e.message : String(e);
+      if (/NotAllowed|abort|cancel/i.test(m)) toast.info('Connexion biométrique annulée');
+      else toast.error(m || 'Connexion biométrique impossible, utilisez votre mot de passe');
+    }
+    setBioLoading(false);
+  };
+
+  const otherAccount = () => { clearLastAccount(); setLast(null); setEmail(''); setPw(''); };
 
   // Traduit les erreurs techniques Supabase/réseau en messages clairs en français
   const translateAuthError = (raw: string): string => {
@@ -102,10 +127,35 @@ export default function LoginPage() {
           </button>
         </div>
 
+        {/* Reconnexion : dernier compte ouvert sur cet appareil */}
+        {tab === 'login' && last && (
+          <div className="mb-5">
+            <div className="flex items-center gap-3 bg-muted rounded-xl p-3 mb-4">
+              <div className="w-11 h-11 rounded-full gradient-primary text-primary-foreground flex items-center justify-center font-black shrink-0">
+                {(last.name || last.email).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || <UserRound className="w-5 h-5" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-foreground truncate">Bon retour{firstName ? `, ${firstName}` : ''} 👋</div>
+                <div className="text-xs text-muted-foreground truncate">{last.email}</div>
+              </div>
+            </div>
+            {last.biometric && bioOk && (
+              <button
+                onClick={handleBiometric}
+                disabled={bioLoading}
+                className="w-full h-12 gradient-primary rounded-xl text-primary-foreground text-[15px] font-bold shadow-primary flex items-center justify-center gap-2 mb-3 disabled:opacity-60"
+              >
+                <Fingerprint className="w-5 h-5" /> {bioLoading ? 'Vérification…' : 'Se connecter avec l’empreinte / Face ID'}
+              </button>
+            )}
+            {last.biometric && bioOk && <div className="text-center text-xs text-muted-foreground mb-3">ou avec votre mot de passe</div>}
+          </div>
+        )}
+
         {/* Login form */}
         {tab === 'login' && (
           <div>
-            <div className="mb-4">
+            <div className={`mb-4 ${last ? 'hidden' : ''}`}>
               <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Adresse email</label>
               <input
                 type="email"
@@ -147,10 +197,15 @@ export default function LoginPage() {
             <button
               onClick={handleLogin}
               disabled={loading}
-              className="w-full h-12 gradient-primary rounded-xl text-primary-foreground text-[15px] font-bold shadow-primary hover:-translate-y-px hover:shadow-lg transition-all active:translate-y-0 disabled:opacity-60"
+              className={`w-full h-12 rounded-xl text-[15px] font-bold transition-all active:translate-y-0 disabled:opacity-60 ${last?.biometric && bioOk ? 'bg-card border-[1.5px] border-border text-foreground hover:bg-muted' : 'gradient-primary text-primary-foreground shadow-primary hover:-translate-y-px hover:shadow-lg'}`}
             >
               {loading ? '⏳ Connexion...' : 'Connexion'}
             </button>
+            {last && (
+              <button onClick={otherAccount} className="w-full mt-3 text-sm text-primary font-semibold hover:underline">
+                Utiliser un autre compte
+              </button>
+            )}
           </div>
         )}
 
