@@ -120,7 +120,7 @@ export default function SubscriptionPage() {
               Pro <Crown className="w-4 h-4 text-primary" />
             </h3>
             <p className="text-2xl font-black text-foreground mt-1">
-              {new Intl.NumberFormat('fr-FR').format(PRICE_PRO)} <span className="text-sm font-normal text-muted-foreground">FCFA/mois</span>
+              {new Intl.NumberFormat('fr-FR').format(PRICE_PRO).replace(/\u202F/g, '\u00A0')} <span className="text-sm font-normal text-muted-foreground">FCFA/mois</span>
             </p>
           </div>
           <ul className="space-y-2 text-sm">
@@ -165,7 +165,7 @@ export default function SubscriptionPage() {
             <Send className="w-4 h-4 text-primary" /> Comment payer
           </h3>
           <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside">
-            <li>Envoyez <strong>{new Intl.NumberFormat('fr-FR').format(PRICE_PRO)} FCFA</strong> via Mobile Money à l'un des numéros ci-dessous</li>
+            <li>Envoyez <strong>{new Intl.NumberFormat('fr-FR').format(PRICE_PRO).replace(/\u202F/g, '\u00A0')} FCFA</strong> via Mobile Money à l'un des numéros ci-dessous</li>
             <li>Notez la <strong>référence de transaction</strong> reçue par SMS</li>
             <li>Cliquez sur « Passer à Pro » et entrez votre référence</li>
             <li>Votre abonnement sera activé sous <strong>24h</strong> après vérification</li>
@@ -237,7 +237,7 @@ export default function SubscriptionPage() {
               />
             </div>
             <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              Montant : <strong className="text-foreground">{new Intl.NumberFormat('fr-FR').format(PRICE_PRO)} FCFA</strong> (1 mois)
+              Montant : <strong className="text-foreground">{new Intl.NumberFormat('fr-FR').format(PRICE_PRO).replace(/\u202F/g, '\u00A0')} FCFA</strong> (1 mois)
             </div>
           </div>
           <DialogFooter>

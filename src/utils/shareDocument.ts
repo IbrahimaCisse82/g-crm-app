@@ -12,7 +12,7 @@ interface ShareDocData {
 }
 
 const fmtMoney = (n: number, devise = 'FCFA') =>
-  new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' ' + devise;
+  new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)).replace(/\u202F/g, '\u00A0') + '\u00A0' + devise;
 
 export async function shareDocument(data: ShareDocData) {
   const label = data.type === 'facture' ? 'Facture' : 'Devis';
