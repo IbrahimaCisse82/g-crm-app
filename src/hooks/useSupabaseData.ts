@@ -141,7 +141,10 @@ export function useProduits() {
   });
 
   const add = async (row: Omit<TablesInsert<'produits'>, 'user_id'>) => {
-    const { error } = await supabase.from('produits').insert({ ...row, user_id: user!.id });
+    // Un produit (pas un service) est suivi en stock dès sa création, sauf choix contraire explicite.
+    const r = row as Record<string, unknown>;
+    const suivi = r.suivi_stock ?? (r.type === 'Produit');
+    const { error } = await supabase.from('produits').insert({ ...row, suivi_stock: suivi, user_id: user!.id } as never);
     if (error) throw error;
     qc.invalidateQueries({ queryKey: key });
   };
