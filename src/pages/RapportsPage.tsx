@@ -117,8 +117,11 @@ export default function RapportsPage() {
   };
 
   const top = <T,>(m: Map<string, T>, val: (v: T) => number) => [...m.entries()].sort((a, b) => val(b[1]) - val(a[1])).slice(0, 8);
-  const Line = ({ l, v, strong }: { l: string; v: string; strong?: boolean }) => (
-    <div className={`flex justify-between gap-3 px-4 py-2 border-b border-border text-sm ${strong ? 'font-black' : ''}`}><span className="min-w-0 truncate">{l}</span><span className="shrink-0">{v}</span></div>);
+  const Line = ({ l, v, strong, sub, indent }: { l: string; v: string; strong?: boolean; sub?: string; indent?: boolean }) => (
+    <div className={`flex justify-between items-start gap-3 px-4 py-2 border-b border-border text-sm ${strong ? 'font-black' : ''} ${indent ? 'pl-8 text-muted-foreground' : ''}`}>
+      <span className="min-w-0">{l}{sub && <span className="block text-[11px] text-muted-foreground font-normal">{sub}</span>}</span>
+      <span className="shrink-0 tabular-nums">{v}</span>
+    </div>);
 
   return (
     <div>
@@ -140,9 +143,9 @@ export default function RapportsPage() {
 
       <div className="grid lg:grid-cols-2 gap-x-4">
         <Panel title="Déclaration de TVA" subtitle={`${r.fac.length} facture(s), ${r.avo.length} avoir(s), ${r.ach.length} facture(s) d'achat sur la période`}>
-          {[...r.byRate.entries()].sort((a, b) => b[0] - a[0]).map(([rate, e]) => (
-            <Line key={rate} l={`Ventes à ${rate} % — base ${fmt(e.base - e.baseAv)}`} v={fmt(Math.round(e.tva - e.tvaAv))} />))}
           <Line l="TVA collectée" v={fmt(r.tvaCollectee)} />
+          {[...r.byRate.entries()].filter(([, e]) => e.base || e.tva).sort((a, b) => b[0] - a[0]).map(([rate, e]) => (
+            <Line key={rate} indent l={`dont ventes à ${rate} %`} sub={`base HT ${fmt(e.base)}`} v={fmt(Math.round(e.tva))} />))}
           <Line l="− TVA sur avoirs" v={fmt(r.tvaAvoirs)} />
           <Line l="− TVA déductible sur achats" v={fmt(r.tvaDeductible)} />
           <Line l={tvaNette >= 0 ? 'TVA nette à reverser' : 'Crédit de TVA'} v={fmt(Math.abs(tvaNette))} strong />
