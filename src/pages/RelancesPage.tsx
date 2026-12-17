@@ -52,7 +52,8 @@ export default function RelancesPage() {
   const message = (r: typeof rows[0]) => {
     const nom = r.client ? `${r.client.prenom || ''} ${r.client.nom || ''}`.trim() : '';
     return `Bonjour${nom ? ' ' + nom : ''},\n\nSauf erreur de notre part, la facture ${r.f.numero} du ${formatDate(r.f.date_facture)} présente un reste à payer de ${fmt(r.reste)}`
-      + `${r.retard >= 0 ? ` (échéance du ${formatDate(r.ech)} dépassée de ${r.retard} jour${r.retard > 1 ? 's' : ''})` : ` (échéance le ${formatDate(r.ech)})`}.`
+      + (r.retard > 0 ? ` (échéance du ${formatDate(r.ech)} dépassée de ${r.retard} jour${r.retard > 1 ? 's' : ''})`
+        : r.retard === 0 ? ` (échéance aujourd'hui, ${formatDate(r.ech)})` : ` (échéance le ${formatDate(r.ech)})`) + '.'
       + `\nMerci de bien vouloir procéder au règlement. Si le paiement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nCordialement,\n${entreprise.data?.nom || ''}`;
   };
 
