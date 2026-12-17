@@ -126,7 +126,7 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
         } as any);
       }
       setShowModal(false);
-      toast.success('Transaction ajoutée');
+      toast.success(form.type === 'Dépense' ? 'Dépense ajoutée' : 'Recette ajoutée');
     } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
     finally { setSaving(false); }
   };
@@ -416,7 +416,7 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
               </div>
             )}
           </div>
-          <DialogFooter className="flex-col sm:flex-row gap-2">
+          <DialogFooter className="sm:flex-row gap-2">
             <button onClick={() => setShowModal(false)} className="bg-card border-[1.5px] border-border text-muted-foreground py-2 px-4 rounded-lg text-xs font-bold hover:bg-background transition-all w-full sm:w-auto">Annuler</button>
             <button onClick={save} disabled={saving} className="gradient-primary text-primary-foreground border-none py-2 px-4 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all w-full sm:w-auto flex items-center justify-center gap-1.5 disabled:opacity-50">
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}

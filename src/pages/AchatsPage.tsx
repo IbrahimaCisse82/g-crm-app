@@ -58,8 +58,11 @@ export default function AchatsPage() {
 
   const setLine = (i: number, patch: Partial<Line>) => setLines(ls => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const pickProduct = (i: number, nom: string) => {
-    const p = produits.data.find(x => x.nom === nom);
-    setLine(i, { nom, prix_unitaire: p ? Number(p.prix) || 0 : lines[i].prix_unitaire });
+    // Prix d'achat : dernier prix payé pour cet article (jamais le prix de vente) ; sinon on garde la saisie.
+    const key = nom.trim().toLowerCase();
+    const last = key ? [...achats.data].sort((a, b) => (b.date_facture || '').localeCompare(a.date_facture || ''))
+      .flatMap(a => a.articles || []).find(l => (l.nom || '').trim().toLowerCase() === key) : undefined;
+    setLine(i, { nom, prix_unitaire: last ? Number(last.prix_unitaire) || 0 : lines[i].prix_unitaire });
   };
 
   const save = async () => {
@@ -137,12 +140,12 @@ export default function AchatsPage() {
           {(['all', 'À payer', 'Partielle', 'Payée'] as const).map(s => <button key={s} className={chip(filter === s)} onClick={() => setFilter(s)}>{s === 'all' ? 'Toutes' : s}</button>)}
         </div>
         {list.length ? list.map(a => (
-          <div key={a.id} className="px-4 py-3 border-b border-border flex items-center gap-3">
-            <div className="min-w-0 flex-1">
+          <div key={a.id} className="px-4 py-3 border-b border-border flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
               <div className="flex items-center gap-2 flex-wrap"><span className="font-bold text-sm text-foreground">{a.numero}</span>{statusBadge(a)}</div>
-              <div className="text-[11px] text-muted-foreground truncate">{fName(a.fournisseur_id)} · {formatDate(a.date_facture)}{a.numero_fournisseur ? ` · réf. ${a.numero_fournisseur}` : ''}{a.date_echeance ? ` · échéance ${formatDate(a.date_echeance)}` : ''}</div>
+              <div className="text-[11px] text-muted-foreground sm:truncate">{fName(a.fournisseur_id)} · {formatDate(a.date_facture)}{a.numero_fournisseur ? ` · réf. ${a.numero_fournisseur}` : ''}{a.date_echeance ? ` · échéance ${formatDate(a.date_echeance)}` : ''}</div>
             </div>
-            <div className="text-right shrink-0">
+            <div className="flex-1 sm:flex-none sm:text-right shrink-0">
               <div className="font-bold text-sm text-foreground">{fmt(a.montant_ttc)}</div>
               {a.statut !== 'Payée' && <div className="text-[10.5px] text-destructive">Reste {fmt(reste(a))}</div>}
             </div>

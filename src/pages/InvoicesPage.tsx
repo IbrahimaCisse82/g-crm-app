@@ -357,14 +357,12 @@ export default function InvoicesPage() {
                   <StatusBadge status={f.statut} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <div className="text-[10.5px] text-muted-foreground truncate min-w-0">{cliName(f.client_id)} · {formatDate(f.date_facture)}</div>
-                  <div className="text-right shrink-0">
-                    <span className="font-bold text-sm text-foreground">{fmt(f.montant_ttc)}</span>
-                    {f.montant_regle > 0 && f.statut !== 'Payée' && (
-                      <div className="text-[9px] text-muted-foreground">Réglé {fmt(f.montant_regle)} · Reste {fmt(montantDu(f) - f.montant_regle)}</div>
-                    )}
-                  </div>
+                  <div className="text-[11px] text-muted-foreground truncate min-w-0">{cliName(f.client_id)} · {formatDate(f.date_facture)}</div>
+                  <span className="font-bold text-sm text-foreground shrink-0">{fmt(f.montant_ttc)}</span>
                 </div>
+                {f.montant_regle > 0 && f.statut !== 'Payée' && (
+                  <div className="text-[11px] text-muted-foreground text-right mt-0.5">Réglé {fmt(f.montant_regle)} · <span className="text-destructive font-semibold">Reste {fmt(montantDu(f) - f.montant_regle)}</span></div>
+                )}
                 <div className="mt-2.5"><RowActions actions={actionsFor(f)} subject={`la facture ${f.numero}`} /></div>
               </div>
             )) : (
@@ -517,7 +515,7 @@ export default function InvoicesPage() {
                 return (
                 <div key={i} className="mb-2 rounded-lg border border-border p-2.5 lg:border-0 lg:p-0 flex flex-col lg:flex-row gap-2 lg:items-end">
                   <div className="lg:flex-1 min-w-0">
-                    <select aria-label="Choisir un produit" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full mb-1" value="" onChange={e => selectProduct(i, e.target.value)}>
+                    <select aria-label="Choisir un produit" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full mb-1" value={produits.data.find(p => p.nom === a.nom)?.id ?? ''} onChange={e => selectProduct(i, e.target.value)}>
                       <option value="">Choisir produit...</option>
                       {produits.data.map(p => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prix)})</option>)}
                     </select>

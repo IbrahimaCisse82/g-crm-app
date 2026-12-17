@@ -32,7 +32,7 @@ export default function StockPage() {
   const isLow = (p: P) => qty(p) <= Number(p.stock_min || 0);
   const alertes = suivis.filter(isLow);
   const valeur = suivis.reduce((s, p) => s + qty(p) * (Number(p.prix) || 0), 0);
-  const list = view === 'suivis' ? suivis : view === 'alertes' ? alertes : all.filter(p => !p.suivi_stock);
+  const list = view === 'suivis' ? suivis : view === 'alertes' ? alertes : all.filter(p => !p.suivi_stock && p.type !== 'Service');
   const pName = (id: string) => all.find(p => p.id === id)?.nom || '—';
 
   const openMv = (p: P, kind: Kind) => { setMv({ p, kind }); setForm({ quantite: '', motif: kind === 'Inventaire' ? 'Inventaire physique' : '', date: todayISO() }); };
@@ -86,18 +86,18 @@ export default function StockPage() {
         <div className="px-4 py-2 border-b border-border flex gap-2 overflow-x-auto no-scrollbar">
           <button className={chip(view === 'suivis')} onClick={() => setView('suivis')}>Suivis ({suivis.length})</button>
           <button className={chip(view === 'alertes')} onClick={() => setView('alertes')}>Alertes ({alertes.length})</button>
-          <button className={chip(view === 'autres')} onClick={() => setView('autres')}>Non suivis ({all.length - suivis.length})</button>
+          <button className={chip(view === 'autres')} onClick={() => setView('autres')}>Non suivis ({all.filter(p => !p.suivi_stock && p.type !== 'Service').length})</button>
         </div>
         {list.length ? list.map(p => (
-          <div key={p.id} className="px-4 py-3 border-b border-border flex items-center gap-3">
-            <div className="min-w-0 flex-1">
+          <div key={p.id} className="px-4 py-3 border-b border-border flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-sm text-foreground truncate">{p.nom}</span>
+                <span className="font-bold text-sm text-foreground sm:truncate">{p.nom}</span>
                 {p.suivi_stock && (qty(p) <= 0 ? <Badge tone="danger">Rupture</Badge> : isLow(p) ? <Badge tone="warning">Stock bas</Badge> : <Badge tone="success">OK</Badge>)}
               </div>
               <div className="text-[11px] text-muted-foreground">{p.type} · seuil d’alerte {qfmt(Number(p.stock_min || 0))} {p.unite || ''}</div>
             </div>
-            {p.suivi_stock && <div className="text-right shrink-0"><div className="font-black text-base text-foreground">{qfmt(qty(p))}</div><div className="text-[10.5px] text-muted-foreground">{p.unite || 'unité(s)'}</div></div>}
+            {p.suivi_stock && <div className="flex-1 sm:flex-none sm:text-right shrink-0 flex sm:block items-baseline gap-1"><div className="font-black text-base text-foreground">{qfmt(qty(p))}</div><div className="text-[10.5px] text-muted-foreground">{p.unite || 'unité(s)'}</div></div>}
             <RowActions subject={p.nom} actions={p.suivi_stock ? [
               { label: 'Entrée', icon: ArrowDownToLine, primary: true, onClick: () => openMv(p, 'Entrée') },
               { label: 'Sortie', icon: ArrowUpFromLine, onClick: () => openMv(p, 'Sortie') },
