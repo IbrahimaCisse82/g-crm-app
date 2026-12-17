@@ -48,7 +48,7 @@ export default function Dashboard() {
   const actifs = clients.data.filter(c => c.statut === 'Actif').length;
   const totR = journal.data.filter(j => j.type === 'Recette' && j.categorie !== 'Transfert').reduce((s, j) => s + (j.montant || 0), 0);
   const totD = journal.data.filter(j => j.type === 'Dépense' && j.categorie !== 'Transfert').reduce((s, j) => s + (j.montant || 0), 0);
-  const pen = factures.data.filter(f => f.statut === 'En attente' || f.statut === 'En retard').length;
+  const pen = factures.data.filter(f => ['En attente', 'En retard', 'Partielle'].includes(f.statut)).length;
   const bal = totR - totD;
 
   // --- Chart data: last 6 months ---
@@ -116,7 +116,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3.5 mb-5">
         <StatCard icon={Users} value={String(actifs)} label="Clients actifs" />
         <StatCard icon={Coins} value={fmt(totR)} label="Recettes totales" />
-        <StatCard icon={FileText} value={String(factures.data.length)} label="Factures" sub={`En attente: ${pen}`} />
+        <StatCard icon={FileText} value={String(factures.data.length)} label="Factures" sub={`Non soldées : ${pen}`} />
         <StatCard icon={BarChart3} value={`${bal > 0 ? '+' : bal < 0 ? '−' : ''}${fmt(Math.abs(bal))}`} label="Balance nette" sub={bal > 0 ? 'Positif' : bal < 0 ? 'Négatif' : 'Aucun mouvement'} subIcon={bal >= 0 ? TrendingUp : AlertTriangle} />
       </div>
 
