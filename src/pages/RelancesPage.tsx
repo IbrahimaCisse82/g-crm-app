@@ -9,26 +9,19 @@ import { montantDu } from '@/lib/fiscal';
 import { todayISO } from '@/lib/validation';
 import { formatDate } from '@/lib/formatDate';
 import { errorMessage } from '@/lib/errors';
+import { e164Digits, defaultCountry } from '@/lib/phone';
 import type { Relance } from '@/types/modules';
 
 type Bucket = 'all' | 'bientot' | '1-30' | '31-60' | '61-90' | '90+';
 const DAY = 86_400_000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / DAY);
 
-/** Numéro international pour WhatsApp / SMS (Sénégal par défaut : 9 chiffres → 221…). */
-export function intlPhone(raw: string | null | undefined, indicatif = '221'): string | null {
-  const d = (raw || '').replace(/\D/g, '').replace(/^00/, '');
-  if (d.length < 8) return null;
-  if (d.length <= 9) return indicatif + d;
-  return d;
-}
-
 export default function RelancesPage() {
   const { factures, clients, fmt, entreprise } = useApp();
   const relances = useRelances();
   const [bucket, setBucket] = useState<Bucket>('all');
   const today = todayISO();
-  const indicatif = ({ SN: '221', CI: '225', ML: '223', BF: '226', BJ: '229', TG: '228', NE: '227', GN: '224' } as Record<string, string>)[entreprise.data?.pays || 'SN'] || '221';
+  const homeIso = defaultCountry(entreprise.data?.pays);
 
   const rows = useMemo(() => factures.data
     .map(f => {
@@ -58,7 +51,7 @@ export default function RelancesPage() {
   };
 
   const send = async (r: typeof rows[0], canal: Relance['canal']) => {
-    const tel = intlPhone(r.client?.telephone, indicatif);
+    const tel = e164Digits(r.client?.telephone, homeIso);
     const text = message(r);
     let url = '';
     if (canal === 'WhatsApp') { if (!tel) return toast.error("Ce client n'a pas de numéro de téléphone valide"); url = `https://wa.me/${tel}?text=${encodeURIComponent(text)}`; }

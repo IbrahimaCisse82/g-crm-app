@@ -16,10 +16,13 @@ import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { isValidEmail, isValidPhone, sameNumber, norm } from '@/lib/validation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
+import PhoneInput from '@/components/ux/PhoneInput';
+import { phoneError, e164Digits, defaultCountry } from '@/lib/phone';
 import { resolveCountry } from '@/lib/fiscal';
 
 export default function ClientsPage() {
   const { clients, factures, devis, createModalTrigger, subscription, entreprise } = useApp();
+  const homeIso = defaultCountry(entreprise.data?.pays);
   const [search, setSearch] = useUrlSearch();
   const [statusFilter, setStatusFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -70,12 +73,12 @@ export default function ClientsPage() {
     clearFieldErrors();
     if (!clean.prenom && !clean.nom) { fieldError('Prénom', 'Renseignez au moins le prénom ou le nom'); return; }
     if (!isValidEmail(clean.email)) { fieldError('Email', 'Adresse e-mail invalide (ex. nom@domaine.com)'); return; }
-    if (clean.telephone && !isValidPhone(clean.telephone)) { fieldError('Téléphone', 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)'); return; }
+    { const pe = phoneError(clean.telephone, homeIso); if (pe) { fieldError('Téléphone', pe); return; } }
     const others = clients.data.filter(c => c.id !== editId);
     const fullName = norm(`${clean.prenom} ${clean.nom}`);
     const byEmail = clean.email && others.find(c => norm(c.email) === norm(clean.email));
     if (byEmail) { fieldError('Email', `Cette adresse est déjà utilisée par ${byEmail.prenom} ${byEmail.nom}`.trim()); return; }
-    const byPhone = clean.telephone && others.find(c => c.telephone && sameNumber(c.telephone, clean.telephone));
+    const byPhone = clean.telephone && others.find(c => c.telephone && e164Digits(c.telephone, homeIso) === e164Digits(clean.telephone, homeIso));
     if (byPhone) { fieldError('Téléphone', `Ce numéro est déjà utilisé par ${byPhone.prenom} ${byPhone.nom}`.trim()); return; }
     const byName = others.find(c => norm(`${c.prenom} ${c.nom}`) === fullName && (!clean.email || !c.email) && (!clean.telephone || !c.telephone));
     if (byName) { fieldError('Nom', 'Un client porte déjà ce nom : ajoutez un e-mail ou un téléphone pour les distinguer'); return; }
@@ -225,7 +228,7 @@ export default function ClientsPage() {
             <FormField label="Prénom *" value={form.prenom} onChange={v => setForm({ ...form, prenom: v })} />
             <FormField label="Nom *" value={form.nom} onChange={v => setForm({ ...form, nom: v })} />
             <FormField label="Email" value={form.email} onChange={v => setForm({ ...form, email: v })} type="email" />
-            <FormField label="Téléphone" value={form.telephone} onChange={v => setForm({ ...form, telephone: v })} />
+            <div className="flex flex-col gap-1.5 sm:col-span-2"><label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Téléphone</label><PhoneInput value={form.telephone} defaultIso={homeIso} onChange={v => setForm({ ...form, telephone: v })} /></div>
             <FormField label="Entreprise" value={form.entreprise} onChange={v => setForm({ ...form, entreprise: v })} />
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Statut</label>

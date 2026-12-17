@@ -9,6 +9,8 @@ import { errorMessage } from '@/lib/errors';
 import { companyError } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import ModulesPicker from '@/components/ModulesPicker';
+import PhoneInput from '@/components/ux/PhoneInput';
+import { defaultCountry } from '@/lib/phone';
 import { ACTIVABLE, type ModuleId } from '@/lib/modules';
 
 const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'Modules', 'C\'est parti'];
@@ -54,7 +56,7 @@ export default function OnboardingWizard() {
   const next = () => {
     clearFieldErrors();
     const err = step === 1
-      ? companyError({ nom: initialNom, telephone: form.telephone, devise: form.devise })
+      ? companyError({ nom: initialNom, telephone: form.telephone, devise: form.devise }, 'NINEA', defaultCountry(entreprise.data?.pays))
       : step === 2 ? companyError({ ninea: form.ninea, rccm: form.rccm, tva: form.tva }) : null;
     if (err) { fieldError(LABELS[err.field], err.msg); return; }
     if (step === STEPS.length - 1) finish(); else setStep(s => s + 1);
@@ -122,10 +124,10 @@ export default function OnboardingWizard() {
               <label className={labelCls}>Nom commercial *</label>
               <input className={inputCls} value={initialNom} onChange={e => set('nom', e.target.value)} placeholder="Ex: GROWHUB SARL" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-3">
               <div>
                 <label className={labelCls}>Téléphone</label>
-                <input className={inputCls} value={form.telephone} onChange={e => set('telephone', e.target.value)} placeholder="77 000 00 00" />
+                <PhoneInput value={form.telephone} defaultIso={defaultCountry(entreprise.data?.pays)} onChange={v => set('telephone', v)} />
               </div>
               <div>
                 <label className={labelCls}>Devise</label>

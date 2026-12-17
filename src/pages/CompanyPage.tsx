@@ -13,6 +13,8 @@ import ModulesCard from '@/components/ModulesCard';
 import { errorMessage } from '@/lib/errors';
 import { companyError } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
+import PhoneInput from '@/components/ux/PhoneInput';
+import { phoneError, defaultCountry } from '@/lib/phone';
 import { COUNTRIES, resolveCountry, penalitesPourPays, type CountryCode } from '@/lib/fiscal';
 
 export default function CompanyPage() {
@@ -114,7 +116,7 @@ export default function CompanyPage() {
 
   const save = async () => {
     clearFieldErrors();
-    const err = companyError({ nom: form.nom, telephone: form.telephone, email: form.email, ninea: form.ninea, rccm: form.rccm, tva: form.tva, devise: form.devise }, idLabel);
+    const err = companyError({ nom: form.nom, telephone: form.telephone, email: form.email, ninea: form.ninea, rccm: form.rccm, tva: form.tva, devise: form.devise }, idLabel, defaultCountry(form.pays));
     if (err) {
       const labels = { nom: 'Nom entreprise', telephone: 'Téléphone', email: 'Email', ninea: idLabel, rccm: 'RCCM', tva: 'TVA (%)', devise: 'Devise' } as const;
       fieldError(labels[err.field], err.msg);
@@ -195,8 +197,8 @@ export default function CompanyPage() {
             <SignatureField />
             <Field label="Nom entreprise" value={form.nom} onChange={v => setForm({ ...form, nom: v })} />
             <Field label="Adresse" value={form.adresse} onChange={v => setForm({ ...form, adresse: v })} />
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Téléphone" value={form.telephone} onChange={v => setForm({ ...form, telephone: v })} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5"><label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Téléphone</label><PhoneInput value={form.telephone} defaultIso={defaultCountry(form.pays || entreprise.data?.pays)} onChange={v => setForm({ ...form, telephone: v })} /></div>
               <Field label="Email" value={form.email} onChange={v => setForm({ ...form, email: v })} />
             </div>
             <div className="grid grid-cols-2 gap-3">

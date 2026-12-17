@@ -1,3 +1,4 @@
+import { phoneError } from '@/lib/phone';
 /** Règles de saisie partagées par les formulaires. */
 
 export function isValidEmail(v: string | null | undefined): boolean {
@@ -118,9 +119,9 @@ export type CompanyField = 'nom' | 'telephone' | 'email' | 'ninea' | 'rccm' | 't
 export function companyError(c: {
   nom?: string | null; telephone?: string | null; email?: string | null; ninea?: string | null;
   rccm?: string | null; tva?: number | string | null; devise?: string | null;
-}, idLabel = 'NINEA'): { field: CompanyField; msg: string } | null {
+}, idLabel = 'NINEA', iso = 'SN'): { field: CompanyField; msg: string } | null {
   if (c.nom !== undefined && !(c.nom || '').trim()) return { field: 'nom', msg: "Indiquez le nom de l'entreprise" };
-  if (c.telephone && !isValidPhone(c.telephone)) return { field: 'telephone', msg: 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)' };
+  if (c.telephone) { const pe = phoneError(c.telephone, iso); if (pe) return { field: 'telephone', msg: pe }; }
   if (c.email && !isValidEmail(c.email)) return { field: 'email', msg: 'Adresse e-mail invalide (ex. nom@domaine.com)' };
   if (c.devise !== undefined && !(c.devise || '').trim()) return { field: 'devise', msg: 'Indiquez la devise (ex. FCFA)' };
   if (!isValidIdFiscal(c.ninea)) return { field: 'ninea', msg: `${idLabel} invalide : au moins 7 chiffres (ex. 005689723 2V2)` };
