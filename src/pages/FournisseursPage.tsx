@@ -9,14 +9,17 @@ import { useFournisseurs, useFacturesAchat } from '@/hooks/useModulesData';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { useApp } from '@/context/AppContext';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { isValidEmail, isValidPhone, isValidIdFiscal, sameNumber, norm } from '@/lib/validation';
+import { isValidEmail, isValidIdFiscal, norm } from '@/lib/validation';
+import PhoneInput from '@/components/ux/PhoneInput';
+import { phoneError, e164Digits, defaultCountry } from '@/lib/phone';
 import { errorMessage } from '@/lib/errors';
 import type { Fournisseur } from '@/types/modules';
 
 const empty = { nom: '', telephone: '', email: '', ninea: '', adresse: '', notes: '' };
 
 export default function FournisseursPage() {
-  const { fmt } = useApp();
+  const { fmt, entreprise } = useApp();
+  const homeIso = defaultCountry(entreprise.data?.pays);
   const fournisseurs = useFournisseurs();
   const achats = useFacturesAchat();
   const [search, setSearch] = useUrlSearch();
@@ -39,12 +42,12 @@ export default function FournisseursPage() {
     clearFieldErrors();
     const c = { ...form, nom: form.nom.trim(), telephone: form.telephone.trim(), email: form.email.trim(), ninea: form.ninea.trim() };
     if (!c.nom) return fieldError('Nom', 'Indiquez le nom du fournisseur');
-    if (c.telephone && !isValidPhone(c.telephone)) return fieldError('Téléphone', 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)');
+    { const pe = phoneError(c.telephone, homeIso); if (pe) return fieldError('Téléphone', pe); }
     if (c.email && !isValidEmail(c.email)) return fieldError('Email', 'Adresse e-mail invalide (ex. nom@domaine.com)');
     if (!isValidIdFiscal(c.ninea)) return fieldError('NINEA', 'NINEA invalide : au moins 7 chiffres');
     const others = fournisseurs.data.filter(f => f.id !== editId);
     if (others.some(f => norm(f.nom) === norm(c.nom))) return fieldError('Nom', 'Un fournisseur porte déjà ce nom');
-    if (c.telephone && others.some(f => f.telephone && sameNumber(f.telephone, c.telephone))) return fieldError('Téléphone', 'Ce numéro est déjà celui d’un autre fournisseur');
+    if (c.telephone && others.some(f => f.telephone && e164Digits(f.telephone, homeIso) === e164Digits(c.telephone, homeIso))) return fieldError('Téléphone', 'Ce numéro est déjà celui d’un autre fournisseur');
     setSaving(true);
     try {
       if (editId) await fournisseurs.update(editId, c); else await fournisseurs.add(c);
@@ -100,7 +103,7 @@ export default function FournisseursPage() {
           <div className="grid gap-3.5">
             <Field label="Nom *"><input className={inputCls} value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} /></Field>
             <div className="grid sm:grid-cols-2 gap-3">
-              <Field label="Téléphone"><input className={inputCls} inputMode="tel" value={form.telephone} onChange={e => setForm({ ...form, telephone: e.target.value })} /></Field>
+              <Field label="Téléphone" className="sm:col-span-2"><PhoneInput value={form.telephone} defaultIso={homeIso} onChange={v => setForm({ ...form, telephone: v })} /></Field>
               <Field label="Email"><input className={inputCls} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
