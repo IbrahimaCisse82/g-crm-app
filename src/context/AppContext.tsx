@@ -75,7 +75,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fmt = useCallback((n: number) => {
     const devise = entreprise.data?.devise || 'FCFA';
-    return new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + '\u00A0' + devise;
+    // Espace insécable normale entre les milliers : l'espace fine d'Intl est presque invisible en gras (« 1049250 »)
+    return new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)).replace(/\u202F/g, '\u00A0') + '\u00A0' + devise;
   }, [entreprise.data?.devise]);
 
   const triggerCreateModal = useCallback(() => {

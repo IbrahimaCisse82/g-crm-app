@@ -62,7 +62,7 @@ type Section = 'dashboard' | 'requests' | 'subscriptions' | 'users' | 'pricing';
 const PAGE_SIZE = 20;
 
 const fmtAmount = (n: number) =>
-  new Intl.NumberFormat('fr-FR').format(Math.round(n)) + '\u00A0FCFA';
+  new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/\u202F/g, '\u00A0') + '\u00A0FCFA';
 
 export default function AdminPage() {
   const { isAdmin, isLoading } = useIsAdmin();

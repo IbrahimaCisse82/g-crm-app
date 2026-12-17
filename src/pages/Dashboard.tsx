@@ -94,7 +94,7 @@ export default function Dashboard() {
     return f;
   });
 
-  const fmtTooltip = (v: number) => new Intl.NumberFormat('fr-FR').format(v) + ' ' + devise;
+  const fmtTooltip = (v: number) => new Intl.NumberFormat('fr-FR').format(v).replace(/\u202F/g, '\u00A0') + '\u00A0' + devise;
 
   if (isLoading) {
     return (
