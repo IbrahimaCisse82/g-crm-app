@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useCallback, useState } from 'react';
+import React, { createContext, useContext, useCallback, useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useClients, useFactures, useDevis, useProduits, useJournal, useComptesTresorerie, useEntreprise, useCategories, useRecus, useAvoirs } from '@/hooks/useSupabaseData';
 import { useSubscription } from '@/hooks/useSubscription';
 import type { Section } from '@/types';
+import { hasRegisteredBiometric } from '@/lib/webauthn';
 import { sectionPaths, pathToSection } from '@/types';
 
 interface AppContextType {
@@ -62,9 +63,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const isLoggedIn = !!user;
   const userName = user?.user_metadata?.full_name || user?.email || '';
 
+  // Mémorise si ce compte a une empreinte / Face ID (affichage du bouton sur l'écran de reconnexion)
+  useEffect(() => { if (user?.id) void hasRegisteredBiometric(); }, [user?.id]);
+
   const logout = useCallback(async () => {
     await signOut();
-    navigate('/');
+    navigate('/login', { replace: true });
   }, [signOut, navigate]);
 
   const cliName = useCallback((id: string | null) => {

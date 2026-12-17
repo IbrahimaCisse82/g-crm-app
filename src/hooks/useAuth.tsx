@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { setLastAccount } from '@/lib/lastAccount';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
@@ -20,6 +21,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user?.email) {
+        setLastAccount({ id: session.user.id, email: session.user.email, name: String(session.user.user_metadata?.full_name || '') });
+      }
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
