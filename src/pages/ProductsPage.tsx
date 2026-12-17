@@ -58,7 +58,8 @@ export default function ProductsPage() {
       if (editId) await produits.update(editId, form);
       else await produits.add(form);
       setShowModal(false);
-      toast.success(editId ? 'Produit modifié' : 'Produit ajouté');
+      toast.success(editId ? 'Produit modifié' : form.type === 'Produit' ? 'Produit ajouté et suivi en stock' : 'Service ajouté',
+        !editId && form.type === 'Produit' ? { description: 'Stock de départ : 0. Faites un « Inventaire » dans Stock pour saisir la quantité en main.' } : undefined);
     } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
   };
 
