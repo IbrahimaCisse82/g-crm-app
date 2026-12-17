@@ -8,6 +8,7 @@ import { useProfile } from '@/hooks/useSupabaseData';
 import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import BiometricSettingsCard from '@/components/BiometricSettingsCard';
+import SignatureField from '@/components/SignatureField';
 import { errorMessage } from '@/lib/errors';
 import { companyError } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
@@ -190,6 +191,7 @@ export default function CompanyPage() {
               </div>
             </div>
 
+            <SignatureField />
             <Field label="Nom entreprise" value={form.nom} onChange={v => setForm({ ...form, nom: v })} />
             <Field label="Adresse" value={form.adresse} onChange={v => setForm({ ...form, adresse: v })} />
             <div className="grid grid-cols-2 gap-3">

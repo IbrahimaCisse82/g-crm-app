@@ -331,6 +331,7 @@ export type Database = {
       }
       entreprises: {
         Row: {
+          signature_path: string | null
           adresse: string | null
           conditions_paiement_defaut: string | null
           created_at: string
@@ -352,6 +353,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          signature_path?: string | null
           adresse?: string | null
           conditions_paiement_defaut?: string | null
           created_at?: string
@@ -372,6 +374,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          signature_path?: string | null
           adresse?: string | null
           conditions_paiement_defaut?: string | null
           created_at?: string
