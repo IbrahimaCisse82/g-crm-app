@@ -175,7 +175,7 @@ export function generatePdfHtml(data: PdfData): string {
   .signature-img { display: block; height: 80px; max-width: 220px; margin: 0 auto 4px; object-fit: contain; }
   .signature-space { height: 80px; }
   .signature-line { border-top: 1px solid #999; padding-top: 6px; }
-  .signature + .footer { margin-top: 16px; }
+  .signature + .footer { margin-top: 90px; } /* la signature reste en bas, environ 2,5 cm au-dessus du pied de page */
   .footer { margin-top: auto; text-align: center; color: #888; font-size: 9px; border-top: 1px solid #ddd; padding-top: 10px; line-height: 1.6; }
   .content { flex: 0 0 auto; }
   @media print {
