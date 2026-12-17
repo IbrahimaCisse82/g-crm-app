@@ -62,7 +62,7 @@ const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   // Mobile : barre de boutons collée en bas de la feuille, toujours visible ; boutons pleine largeur et hauts.
   <div
     className={cn(
-      "sticky bottom-0 -mx-4 -mb-4 z-10 flex flex-col-reverse gap-2 border-t bg-background px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [&>button]:min-h-11 [&>button]:w-full sm:static sm:m-0 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-2 sm:border-0 sm:p-0 sm:[&>button]:w-auto sm:[&>button]:min-h-0",
+      "sticky bottom-[calc(-1rem-env(safe-area-inset-bottom))] -mx-4 -mb-[calc(1rem+env(safe-area-inset-bottom))] z-10 flex flex-col-reverse gap-2 border-t bg-background px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [&>button]:min-h-11 [&>button]:w-full sm:static sm:m-0 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-2 sm:border-0 sm:p-0 sm:[&>button]:w-auto sm:[&>button]:min-h-0",
       className,
     )}
     {...props}

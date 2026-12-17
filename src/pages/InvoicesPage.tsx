@@ -541,10 +541,10 @@ export default function InvoicesPage() {
                         value={a.tva_pct ?? ''}
                         onChange={e => updateArticle(i, 'tva_pct', e.target.value === '' ? undefined : Number(e.target.value))}
                       >
-                        <option value="">{tva}% (déf.)</option>
-                        <option value="0">0%</option>
-                        <option value="10">10%</option>
-                        <option value="18">18%</option>
+                        <option value="">{tva} %</option>
+                        <option value="0">0 %</option>
+                        <option value="10">10 %</option>
+                        <option value="18">18 %</option>
                       </select>
                     </label>
                   </div>
