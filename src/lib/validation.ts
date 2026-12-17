@@ -90,3 +90,37 @@ export function soldeDisponible(
 
 /** Deux numéros identiques une fois les espaces, points et tirets retirés. */
 export const sameNumber = (a: string, b: string) => a.replace(/\D/g, '') === b.replace(/\D/g, '');
+
+/** Identifiant fiscal (NINEA, IFU…) : au moins 7 chiffres, lettres, chiffres, espaces, tirets ou barres. */
+export function isValidIdFiscal(v: string | null | undefined): boolean {
+  const s = (v || '').trim();
+  if (!s) return true;
+  return /^[0-9A-Za-z \-/.]+$/.test(s) && (s.match(/\d/g) || []).length >= 7;
+}
+
+/** RCCM (ex. SN-DKR-2020-B-12345) : lettres, chiffres, espaces, tirets, barres ou points, au moins 4 chiffres. */
+export function isValidRccm(v: string | null | undefined): boolean {
+  const s = (v || '').trim();
+  if (!s) return true;
+  return /^[0-9A-Za-z \-/.]+$/.test(s) && (s.match(/\d/g) || []).length >= 4;
+}
+
+export type CompanyField = 'nom' | 'telephone' | 'email' | 'ninea' | 'rccm' | 'tva' | 'devise';
+
+/** Contrôle des informations de l'entreprise : renvoie le premier champ en erreur et son message. */
+export function companyError(c: {
+  nom?: string | null; telephone?: string | null; email?: string | null; ninea?: string | null;
+  rccm?: string | null; tva?: number | string | null; devise?: string | null;
+}, idLabel = 'NINEA'): { field: CompanyField; msg: string } | null {
+  if (c.nom !== undefined && !(c.nom || '').trim()) return { field: 'nom', msg: "Indiquez le nom de l'entreprise" };
+  if (c.telephone && !isValidPhone(c.telephone)) return { field: 'telephone', msg: 'Numéro invalide : au moins 8 chiffres (ex. 77 123 45 67)' };
+  if (c.email && !isValidEmail(c.email)) return { field: 'email', msg: 'Adresse e-mail invalide (ex. nom@domaine.com)' };
+  if (c.devise !== undefined && !(c.devise || '').trim()) return { field: 'devise', msg: 'Indiquez la devise (ex. FCFA)' };
+  if (!isValidIdFiscal(c.ninea)) return { field: 'ninea', msg: `${idLabel} invalide : au moins 7 chiffres (ex. 005689723 2V2)` };
+  if (!isValidRccm(c.rccm)) return { field: 'rccm', msg: 'RCCM invalide (ex. SN-DKR-2020-B-12345)' };
+  if (c.tva !== undefined && c.tva !== null && c.tva !== '') {
+    const t = Number(c.tva);
+    if (!Number.isFinite(t) || t < 0 || t > 100) return { field: 'tva', msg: 'Le taux de TVA doit être compris entre 0 et 100 %' };
+  }
+  return null;
+}

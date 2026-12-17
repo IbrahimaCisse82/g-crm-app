@@ -74,3 +74,22 @@ describe('montants entiers en FCFA (test du 17/12)', () => {
     expect(norm('Élodie')).toBe(norm('elodie'));
   });
 });
+
+import { companyError, isValidIdFiscal, isValidRccm } from '@/lib/validation';
+describe('informations entreprise', () => {
+  it('refuse un NINEA ou un RCCM sans chiffres', () => {
+    expect(isValidIdFiscal('COFEEL IMPORT EXPORT')).toBe(false);
+    expect(isValidIdFiscal('005689723 2V2')).toBe(true);
+    expect(isValidRccm('abc')).toBe(false);
+    expect(isValidRccm('SN-DKR-2020-B-12345')).toBe(true);
+  });
+  it('borne la TVA entre 0 et 100 %', () => {
+    expect(companyError({ tva: 150 })?.field).toBe('tva');
+    expect(companyError({ tva: -5 })?.field).toBe('tva');
+    expect(companyError({ tva: 18 })).toBeNull();
+  });
+  it('refuse un téléphone invalide et une devise vide', () => {
+    expect(companyError({ telephone: 'abc' })?.field).toBe('telephone');
+    expect(companyError({ devise: '' })?.field).toBe('devise');
+  });
+});
