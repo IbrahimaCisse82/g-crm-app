@@ -14,12 +14,16 @@ describe('règles d\'abonnement', () => {
     expect(FREE_LIMITS.canExportPdf).toBe(false);
     expect(PRO_LIMITS.canExportPdf).toBe(true);
   });
-  it('offre de lancement active le 31 décembre 2026', () => {
-    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+  it('offre de lancement active le 1er janvier 2027 (prolongée)', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2027-01-01T00:00:01Z'));
     expect(isPromoActive()).toBe(true);
   });
-  it('offre de lancement terminée le 1er janvier 2027', () => {
-    vi.useFakeTimers(); vi.setSystemTime(new Date('2027-01-01T00:00:01Z'));
+  it('offre de lancement active le 31 mars 2027', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2027-03-31T12:00:00Z'));
+    expect(isPromoActive()).toBe(true);
+  });
+  it('offre de lancement terminée le 1er avril 2027', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2027-04-01T00:00:01Z'));
     expect(isPromoActive()).toBe(false);
   });
 });
