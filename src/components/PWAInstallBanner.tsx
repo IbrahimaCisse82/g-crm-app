@@ -16,7 +16,7 @@ export function PWAInstallBanner() {
 
     // Detect iOS
     const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const ios = !/Android/i.test(ua) && (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
     setIsIOS(ios);
 
     // On iOS, show manual instructions
@@ -68,14 +68,14 @@ export function PWAInstallBanner() {
                 : 'Installez l\'application sur votre appareil pour un accès rapide et hors-ligne.'}
             </p>
           </div>
-          <button onClick={dismiss} className="text-muted-foreground hover:text-foreground text-lg leading-none shrink-0 mt-0.5">✕</button>
+          <button onClick={dismiss} aria-label="Fermer" className="w-10 h-10 -mr-2 -mt-2 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-background text-lg leading-none shrink-0">✕</button>
         </div>
         {!isIOS && (
           <div className="flex gap-2 mt-3">
-            <button onClick={dismiss} className="flex-1 bg-background border border-border text-muted-foreground py-2 rounded-lg text-xs font-bold hover:bg-card transition-all">
+            <button onClick={dismiss} className="flex-1 min-h-11 bg-background border border-border text-muted-foreground py-2 rounded-lg text-xs font-bold hover:bg-card transition-all">
               Plus tard
             </button>
-            <button onClick={handleInstall} className="flex-1 bg-gradient-to-r from-[hsl(168,100%,31%)] to-[hsl(160,84%,39%)] text-white py-2 rounded-lg text-xs font-bold shadow-md hover:-translate-y-px transition-all">
+            <button onClick={handleInstall} className="flex-1 min-h-11 bg-gradient-to-r from-[hsl(168,100%,31%)] to-[hsl(160,84%,39%)] text-white py-2 rounded-lg text-xs font-bold shadow-md hover:-translate-y-px transition-all">
               📲 Installer
             </button>
           </div>

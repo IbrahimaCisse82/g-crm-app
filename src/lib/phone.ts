@@ -77,6 +77,20 @@ const group = (iso: string, d: string) =>
   : d.length % 2 === 0 ? d.replace(/(\d{2})(?=\d)/g, '$1 ')
   : `${d.slice(0, 1)} ${d.slice(1).replace(/(\d{2})(?=\d)/g, '$1 ')}`;
 
+/** Numéro national groupé pour l'affichage dans le champ (« 77 630 30 19 », « 6 12 34 56 78 »). */
+export function formatNational(iso: string, national: string): string {
+  const d = cleanNational(iso, national);
+  return d ? group(iso, d) : '';
+}
+
+/** Exemple de numéro pour le pays, à la bonne longueur. */
+export function phonePlaceholder(iso: string): string {
+  if (iso === 'SN') return '77 123 45 67';
+  const c = byIso(iso); const len = c?.lens[0] ?? 9;
+  const sample = (c?.keepZero ? '0' : '') + '612345678901';
+  return group(iso, sample.slice(0, len));
+}
+
 /** Format enregistré : « +221 77 630 30 19 » ; chaîne vide si pas de numéro. */
 export function formatPhone(iso: string, national: string): string {
   const c = byIso(iso); const d = cleanNational(iso, national);
