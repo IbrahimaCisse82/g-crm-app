@@ -10,6 +10,8 @@ import {
   hasRegisteredBiometric,
   isPlatformAuthenticatorAvailable,
 } from '@/lib/webauthn';
+import { clearLastAccount } from '@/lib/lastAccount';
+import { clearLockFlag } from '@/hooks/useInactivityTimer';
 
 interface LockScreenProps {
   onUnlock: () => void;
@@ -112,71 +114,78 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
     .toUpperCase()
     .slice(0, 2);
 
+  const firstName = (user?.user_metadata?.full_name || '').split(' ')[0] || (user?.email || '').split('@')[0];
+  const canBio = checked && platformAvailable && hasCredential;
+
+  const otherAccount = async () => {
+    const { supabase } = await import('@/integrations/supabase/client');
+    await supabase.auth.signOut();
+    clearLastAccount();
+    clearLockFlag();
+    window.location.replace('/login');
+  };
+
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/95 backdrop-blur-md">
-      <div className="w-full max-w-sm mx-4 flex flex-col items-center gap-6 animate-in fade-in duration-300">
-        <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center">
-          <span className="text-2xl font-bold text-primary">{initials || '?'}</span>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center gradient-auth p-4">
+      <div className="bg-card rounded-2xl p-7 sm:p-9 w-full max-w-[400px] shadow-2xl flex flex-col items-center gap-5 animate-in fade-in duration-300">
+        <div className="w-[72px] h-[72px] rounded-full gradient-primary flex items-center justify-center shadow-primary">
+          <span className="text-2xl font-black text-primary-foreground">{initials || '?'}</span>
         </div>
 
-        <div className="text-center">
-          <p className="text-lg font-semibold text-foreground">{displayName}</p>
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5 justify-center mt-1">
-            <Lock className="w-3.5 h-3.5" />
-            Session verrouillée
-          </p>
+        <div className="text-center min-w-0 w-full">
+          <p className="text-xl font-black text-foreground">Bon retour{firstName ? `, ${firstName}` : ''} 👋</p>
+          <p className="text-sm text-muted-foreground truncate mt-0.5">{user?.email}</p>
         </div>
+
+        {canBio && (
+          <button
+            onClick={handleBiometricUnlock}
+            className="w-full h-12 gradient-primary rounded-xl text-primary-foreground text-[15px] font-bold shadow-primary flex items-center justify-center gap-2"
+          >
+            <Fingerprint className="w-5 h-5" /> Se connecter avec l'empreinte / Face ID
+          </button>
+        )}
+        {canBio && <div className="text-xs text-muted-foreground -my-2">ou avec votre mot de passe</div>}
 
         <form onSubmit={handlePasswordUnlock} className="w-full space-y-3">
           <div className="relative">
             <Input
               type={showPassword ? 'text' : 'password'}
               placeholder="Mot de passe"
+              aria-label="Mot de passe"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pr-10"
-              autoFocus
+              className="pr-10 h-12"
+              autoFocus={!canBio}
             />
             <button
               type="button"
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <Button type="submit" className="w-full" disabled={loading || !password.trim()}>
-            {loading ? 'Vérification...' : 'Déverrouiller'}
+          <Button type="submit" variant={canBio ? 'outline' : 'default'} className="w-full h-12" disabled={loading || !password.trim()}>
+            {loading ? 'Vérification...' : 'Se connecter'}
           </Button>
         </form>
 
-        {checked && platformAvailable && hasCredential && (
-          <button
-            onClick={handleBiometricUnlock}
-            className="flex flex-col items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
-          >
-            <div className="w-14 h-14 rounded-full border-2 border-muted-foreground/30 hover:border-primary flex items-center justify-center transition-colors">
-              <Fingerprint className="w-7 h-7" />
-            </div>
-            <span className="text-xs font-medium">Empreinte digitale</span>
-          </button>
-        )}
-
         {checked && platformAvailable && !hasCredential && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRegister}
-            disabled={registering}
-            className="gap-2"
-          >
+          <Button variant="outline" size="sm" onClick={handleRegister} disabled={registering} className="gap-2">
             <ShieldCheck className="w-4 h-4" />
-            {registering ? 'Configuration…' : 'Activer la biométrie (mot de passe requis)'}
+            {registering ? 'Configuration…' : 'Activer l’empreinte / Face ID (mot de passe requis)'}
           </Button>
         )}
 
-        <p className="text-xs text-muted-foreground text-center">
-          Déconnexion automatique après 5 min d'inactivité
+        <button onClick={otherAccount} className="text-sm text-primary font-semibold hover:underline">
+          Utiliser un autre compte
+        </button>
+
+        <p className="text-[11px] text-muted-foreground text-center flex items-center gap-1">
+          <Lock className="w-3 h-3" /> Verrouillage automatique après 5 min d'inactivité
         </p>
       </div>
     </div>

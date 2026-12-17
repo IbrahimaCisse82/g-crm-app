@@ -23,7 +23,8 @@ export default function LoginPage() {
   const [bioOk, setBioOk] = useState(false);
   const [bioLoading, setBioLoading] = useState(false);
   useEffect(() => { if (last) setEmail(last.email); }, [last]);
-  useEffect(() => { void isPlatformAuthenticatorAvailable().then(setBioOk); }, []);
+  // Connexion biométrique sans session : activée seulement quand la fonction serveur est déployée
+  useEffect(() => { if (import.meta.env.VITE_BIOMETRIC_LOGIN === 'on') void isPlatformAuthenticatorAvailable().then(setBioOk); }, []);
   const firstName = (last?.name || last?.email || '').split(/[ @]/)[0];
 
   const handleBiometric = async () => {

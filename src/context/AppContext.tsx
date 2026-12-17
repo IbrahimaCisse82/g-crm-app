@@ -5,6 +5,7 @@ import { useClients, useFactures, useDevis, useProduits, useJournal, useComptesT
 import { useSubscription } from '@/hooks/useSubscription';
 import type { Section } from '@/types';
 import { hasRegisteredBiometric } from '@/lib/webauthn';
+import { lockNow } from '@/hooks/useInactivityTimer';
 import { sectionPaths, pathToSection } from '@/types';
 
 interface AppContextType {
@@ -66,10 +67,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Mémorise si ce compte a une empreinte / Face ID (affichage du bouton sur l'écran de reconnexion)
   useEffect(() => { if (user?.id) void hasRegisteredBiometric(); }, [user?.id]);
 
+  // Comme une application mobile : « Déconnexion » ramène à l'écran de reconnexion (empreinte / Face ID ou
+  // mot de passe). « Utiliser un autre compte » sur cet écran ferme réellement la session.
   const logout = useCallback(async () => {
-    await signOut();
-    navigate('/login', { replace: true });
-  }, [signOut, navigate]);
+    navigate('/', { replace: true });
+    lockNow();
+  }, [navigate]);
 
   const cliName = useCallback((id: string | null) => {
     if (!id) return '—';

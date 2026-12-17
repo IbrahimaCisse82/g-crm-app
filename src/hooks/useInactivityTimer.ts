@@ -14,6 +14,9 @@ function writeLock(locked: boolean) {
 }
 export function clearLockFlag() { writeLock(false); }
 
+/** « Se déconnecter » : retour à l'écran de reconnexion (empreinte / mot de passe), sans perdre le compte. */
+export function lockNow() { writeLock(true); window.dispatchEvent(new Event('gcrm-lock')); }
+
 export function useInactivityTimer(enabled: boolean) {
   const [isLocked, setIsLockedState] = useState(readLock);
   const setIsLocked = useCallback((locked: boolean) => {
@@ -32,6 +35,12 @@ export function useInactivityTimer(enabled: boolean) {
 
   const unlock = useCallback(() => {
     setIsLocked(false);
+  }, [setIsLocked]);
+
+  useEffect(() => {
+    const onLock = () => setIsLocked(true);
+    window.addEventListener('gcrm-lock', onLock);
+    return () => window.removeEventListener('gcrm-lock', onLock);
   }, [setIsLocked]);
 
   useEffect(() => {
