@@ -38,7 +38,7 @@ export default function RecusPage() {
   const { recus, clients, factures, entreprise, journal, cliName, fmt } = useApp();
   const { submitPayment } = usePayment();
   // Factures encore à encaisser (reste dû > 0)
-  const resteDu = (f: typeof factures.data[0]) => Math.max(0, montantDu(f) - (f.montant_regle || 0));
+  const resteDu = (f: typeof factures.data[0]) => Math.max(0, Math.round(montantDu(f) - (f.montant_regle || 0)));
   const aEncaisser = factures.data.filter(f => f.statut !== 'Annulée' && resteDu(f) > 0);
   const { limits, requirePro, proGate } = useProGate();
   const [search, setSearch] = useUrlSearch();
@@ -59,7 +59,6 @@ export default function RecusPage() {
 
   const actionsFor = (r: typeof recus.data[0]): RowAction[] => [
     { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(limits.canExportPdf, 'Export PDF', () => generateRecuPdf(r)) },
-    { label: 'Supprimer', icon: Trash2, destructive: true, onClick: () => setDeleteTarget({ id: r.id, numero: r.numero }) },
   ];
 
   const save = async () => {

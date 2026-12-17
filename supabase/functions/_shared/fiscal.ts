@@ -63,8 +63,9 @@ export function penalitesPourPays(texte: string | null | undefined, rules: Count
 
 /** Montant réellement dû par le client : net à payer (TTC − retenue à la source). */
 export function montantDu(f: { montant_ttc: number; montant_retenue?: number | null; net_a_payer?: number | null }): number {
-  if (typeof f.net_a_payer === "number" && Number.isFinite(f.net_a_payer)) return f.net_a_payer;
-  return (Number(f.montant_ttc) || 0) - (Number(f.montant_retenue) || 0);
+  // FCFA : pas de centimes, le montant dû est toujours arrondi à l'unité.
+  if (typeof f.net_a_payer === "number" && Number.isFinite(f.net_a_payer)) return Math.round(f.net_a_payer);
+  return Math.round((Number(f.montant_ttc) || 0) - (Number(f.montant_retenue) || 0));
 }
 
 // ── Montant en lettres (orthographe traditionnelle française)

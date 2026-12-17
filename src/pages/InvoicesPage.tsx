@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { HelpTip } from '@/components/ux/HelpTip';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { checkDocDate, maxDate, todayISO } from '@/lib/validation';
+import { checkDocDate, maxDate, todayISO, lineError } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { PdfPreview } from '@/components/PdfPreview';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
@@ -158,7 +158,7 @@ export default function InvoicesPage() {
     if (articles.every(a => !a.nom?.trim())) { fieldError('Désignation', 'Ajoutez au moins un article (désignation)'); return; }
     if (form.date_echeance && form.date_echeance < form.date_facture) { fieldError('Date échéance', "L'échéance doit être après la date de facture"); return; }
     const validArticles = articles.filter(a => a.nom);
-    if (validArticles.some(a => a.quantite <= 0 || a.prix_unitaire < 0)) { fieldError('Qté', 'La quantité doit être supérieure à 0 et le prix positif'); return; }
+    { const bad = validArticles.map(lineError).find(Boolean); if (bad) { fieldError(bad.startsWith('Le prix') ? 'Prix' : 'Qté', bad); return; } }
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
       computeDocumentTotals(validArticles, tva, retenuePct);
@@ -266,7 +266,6 @@ export default function InvoicesPage() {
     const fac = factures.data.find(f => f.id === deleteTarget.id);
     if (fac?.statut === 'Payée') { toast.error('Impossible de supprimer une facture payée.'); setDeleteTarget(null); return; }
     try {
-      await journal.removeByFactureId(deleteTarget.id);
       await factures.remove(deleteTarget.id);
       toast.success('Facture supprimée');
     } catch (e: unknown) { toast.error(errorMessage(e, 'Erreur')); }
@@ -274,7 +273,7 @@ export default function InvoicesPage() {
   };
 
   const actionsFor = (f: typeof factures.data[0]): RowAction[] => [
-    { label: 'Encaisser', icon: CreditCard, primary: true, onClick: () => openPayModal(f), hidden: !(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') },
+    { label: 'Encaisser', icon: CreditCard, primary: true, onClick: () => openPayModal(f), hidden: !(f.statut === 'En attente' || f.statut === 'En retard' || f.statut === 'Partielle') || Math.round(montantDu(f) - (f.montant_regle || 0)) <= 0 },
     { label: 'Télécharger le PDF', icon: FileText, onClick: () => requirePro(proLimits.canExportPdf, 'Export PDF', () => downloadPdf(pdfDataFor(f))) },
     { label: 'Partager', icon: Share2, onClick: () => requirePro(proLimits.canExportPdf, 'Partage PDF', () => shareDocument({ type: 'facture', numero: f.numero, client: cliName(f.client_id), montant_ttc: f.montant_ttc, devise: entreprise.data?.devise, date: f.date_facture, pdfData: pdfDataFor(f) })) },
     { label: 'Modifier', icon: Pencil, onClick: () => openEdit(f), hidden: isLocked(f) },
@@ -283,7 +282,7 @@ export default function InvoicesPage() {
 
   const openPayModal = (f: typeof factures.data[0]) => {
     setPayTarget(f);
-    setPayAmount(String(montantDu(f) - (f.montant_regle || 0)));
+    setPayAmount(String(Math.max(0, Math.round(montantDu(f) - (f.montant_regle || 0)))));
     setPayMode(f.mode_paiement || 'Espèce');
   };
 
@@ -293,7 +292,7 @@ export default function InvoicesPage() {
     if (!payTarget) return;
     const amount = Number(payAmount);
     clearFieldErrors();
-    const reste = Math.max(0, montantDu(payTarget) - (payTarget.montant_regle || 0));
+    const reste = Math.max(0, Math.round(montantDu(payTarget) - (payTarget.montant_regle || 0)));
     if (!Number.isInteger(amount) || amount < 1) { fieldError('Montant du paiement', 'Saisissez un montant entier en FCFA (au moins 1)'); return; }
     if (amount > reste) { fieldError('Montant du paiement', `Il ne reste que ${fmt(reste)} à encaisser`); return; }
     setSaving(true);

@@ -30,6 +30,23 @@ export function todayISO(now: Date = new Date()): string {
 
 const frDate = (iso: string) => iso.split('-').reverse().join('/');
 
+/** Prix ou solde en FCFA : entier, zéro accepté (le franc CFA n'a pas de centimes). */
+export function isWholeAmount(n: number): boolean {
+  return Number.isFinite(n) && Number.isInteger(n) && n >= 0;
+}
+
+/** Message d'erreur pour une ligne d'article, ou null si elle est valable. */
+export function lineError(l: { quantite?: number | null; prix_unitaire?: number | null }): string | null {
+  const q = Number(l.quantite), p = Number(l.prix_unitaire);
+  if (!Number.isFinite(q) || q <= 0) return 'La quantité doit être supérieure à 0';
+  if (!isWholeAmount(p)) return 'Le prix doit être un montant entier en FCFA, sans centimes (ex. 25000)';
+  return null;
+}
+
+/** Texte comparable : sans accents, sans espaces superflus, en minuscules. */
+export const norm = (s: string | null | undefined) =>
+  (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+
 /** Montant en FCFA : entier, au moins 1. */
 export function isWholeFcfa(n: number): boolean {
   return Number.isFinite(n) && Number.isInteger(n) && n >= 1;
