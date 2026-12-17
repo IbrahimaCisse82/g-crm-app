@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { checkDocDate, lineError } from '@/lib/validation';
+import { checkDocDate, lineError, echeanceParDefaut, todayISO } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { shareDocument } from '@/utils/shareDocument';
 import { formatDate } from '@/lib/formatDate';
@@ -154,7 +154,7 @@ export default function QuotesPage() {
     try {
       // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
         const numero = '';
-      await factures.add({ numero, client_id: d.client_id, articles: d.articles, montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, montant_regle: 0, mode_paiement: 'Espèce', date_facture: new Date().toISOString().slice(0, 10), statut: 'En attente', notes: d.notes });
+      await factures.add({ numero, client_id: d.client_id, articles: d.articles, montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, montant_regle: 0, mode_paiement: 'Espèce', date_facture: todayISO(), date_echeance: echeanceParDefaut(todayISO(), entreprise.data?.conditions_paiement_defaut), statut: 'En attente', notes: d.notes });
       await devis.update(d.id, { statut: 'Converti' });
       toast.success('Devis converti en facture !');
       navigate('/factures');

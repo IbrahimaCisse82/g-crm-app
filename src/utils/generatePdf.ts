@@ -73,7 +73,8 @@ function esc(str: string | number | null | undefined): string {
 }
 
 const fmt = (n: number, devise = 'FCFA') =>
-  new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' ' + esc(devise);
+  // Espace insécable classique : l'espace fine (U+202F) d'Intl disparaît dans certaines polices du PDF (541750).
+  new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)).replace(/[\u202F\u00A0\s]/g, '\u00A0') + '\u00A0' + esc(devise);
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 

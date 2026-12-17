@@ -131,3 +131,12 @@ export function companyError(c: {
   }
   return null;
 }
+
+/** Échéance par défaut déduite des conditions (« Paiement à 30 jours » → date + 30 j), sinon null. */
+export function echeanceParDefaut(dateISO: string, conditions: string | null | undefined): string | null {
+  const m = (conditions || '').match(/(\d{1,3})\s*jours?/i);
+  if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return null;
+  const d = new Date(`${dateISO}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + Number(m[1]));
+  return d.toISOString().slice(0, 10);
+}

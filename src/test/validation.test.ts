@@ -101,3 +101,11 @@ describe('numéros identiques', () => {
     expect(sameNumber('77 222 33 44', '78 222 33 44')).toBe(false);
   });
 });
+
+import { echeanceParDefaut } from '@/lib/validation';
+describe('échéance par défaut', () => {
+  it('ajoute le délai des conditions de paiement', () => {
+    expect(echeanceParDefaut('2026-12-17', 'Paiement à 30 jours')).toBe('2027-01-16');
+    expect(echeanceParDefaut('2026-12-17', 'Comptant')).toBeNull();
+  });
+});
