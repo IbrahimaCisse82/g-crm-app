@@ -7,7 +7,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, fullName: string, company: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, fullName: string, company: string) => Promise<{ error: string | null; signedIn?: boolean }>;
   signOut: () => Promise<void>;
 }
 
@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string, company: string) => {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -48,10 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         data: { full_name: fullName, company_name: company },
       },
     });
-    if (!error) {
-      // Also create entreprise record after signup (will be done via trigger or on first load)
-    }
-    return { error: error?.message ?? null };
+    // Profil, entreprise, catégories et abonnement sont créés par le déclencheur handle_new_user.
+    return { error: error?.message ?? null, signedIn: !!data?.session };
   }, []);
 
   const signOut = useCallback(async () => {

@@ -37,9 +37,19 @@ export default function LoginPage() {
     if (msg.includes('invalid email') || msg.includes('unable to validate email')) {
       return 'Adresse email invalide';
     }
+    if (msg.includes('weak') || msg.includes('pwned') || msg.includes('easy to guess')) {
+      return 'Ce mot de passe est trop courant ou a déjà fuité sur Internet : choisissez-en un autre';
+    }
+    if (msg.includes('database error saving new user') || msg.includes('unexpected_failure')) {
+      return 'La création du compte a échoué côté serveur. Réessayez dans un instant ; si cela persiste, contactez le support.';
+    }
+    if (msg.includes('signups not allowed') || msg.includes('signup is disabled')) {
+      return 'Les inscriptions sont momentanément fermées';
+    }
     if (msg.includes('rate limit') || msg.includes('too many requests')) {
       return 'Trop de tentatives, réessayez dans quelques minutes';
     }
+    console.error('[auth]', raw);
     return 'Une erreur est survenue, veuillez réessayer';
   };
 
@@ -56,10 +66,10 @@ export default function LoginPage() {
     if (!acceptedTerms) return toast.error('Veuillez accepter les conditions d\'utilisation');
     if (suPw.length < 8) return toast.error('Le mot de passe doit contenir au moins 8 caractères');
     setLoading(true);
-    const { error } = await signUp(suEmail, suPw, name, company);
+    const { error, signedIn } = await signUp(suEmail, suPw, name, company);
     setLoading(false);
     if (error) toast.error(translateAuthError(error));
-    else toast.success('Compte créé ! Vérifiez votre email pour confirmer.');
+    else toast.success(signedIn ? 'Compte créé, bienvenue !' : 'Compte créé ! Vérifiez votre email pour confirmer.');
   };
 
   return (
