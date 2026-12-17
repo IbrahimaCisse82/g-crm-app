@@ -114,7 +114,9 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
     .toUpperCase()
     .slice(0, 2);
 
-  const firstName = (user?.user_metadata?.full_name || '').split(' ')[0] || (user?.email || '').split('@')[0];
+  const rawFirst = (user?.user_metadata?.full_name || '').split(' ')[0] || (user?.email || '').split('@')[0];
+  // « IBRAHIMA » → « Ibrahima »
+  const firstName = rawFirst ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase() : '';
   const canBio = checked && platformAvailable && hasCredential;
 
   const otherAccount = async () => {
@@ -142,7 +144,7 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
             onClick={handleBiometricUnlock}
             className="w-full h-12 gradient-primary rounded-xl text-primary-foreground text-[15px] font-bold shadow-primary flex items-center justify-center gap-2"
           >
-            <Fingerprint className="w-5 h-5" /> Se connecter avec l'empreinte / Face ID
+            <Fingerprint className="w-5 h-5 shrink-0" /> <span className="truncate">Empreinte / Face ID</span>
           </button>
         )}
         {canBio && <div className="text-xs text-muted-foreground -my-2">ou avec votre mot de passe</div>}
@@ -184,8 +186,8 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
           Utiliser un autre compte
         </button>
 
-        <p className="text-[11px] text-muted-foreground text-center flex items-center gap-1">
-          <Lock className="w-3 h-3" /> Verrouillage automatique après 5 min d'inactivité
+        <p className="text-[11px] text-muted-foreground text-center">
+          <Lock className="w-3 h-3 inline -mt-0.5 mr-1" />Verrouillage automatique après 5 min d'inactivité
         </p>
       </div>
     </div>
