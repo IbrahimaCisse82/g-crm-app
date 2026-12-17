@@ -30,6 +30,7 @@ import { usePayment } from '@/hooks/usePayment';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
 import { errorMessage } from '@/lib/errors';
+import { useSignature } from '@/hooks/useSignature';
 import { montantDu, penalitesPourPays, resolveCountry } from '@/lib/fiscal';
 
 const defaultForm = {
@@ -46,6 +47,7 @@ const defaultForm = {
 
 export default function InvoicesPage() {
   const { factures, clients, produits, entreprise, journal, avoirs, cliName, fmt, createModalTrigger, subscription } = useApp();
+  const signature = useSignature();
   // Une facture émise qui a reçu un paiement ou un avoir ne se modifie plus : on la corrige par un avoir.
   const isLocked = (f: typeof factures.data[0]) => (f.montant_regle || 0) > 0 || avoirs.data.some(a => a.facture_id === f.id) || f.statut === 'Payée';
   const { limits: proLimits, requirePro, proGate } = useProGate();
@@ -223,7 +225,7 @@ export default function InvoicesPage() {
       notes: f.notes,
       conditions_paiement: f.conditions_paiement,
       penalites_retard: f.penalites_retard,
-      entreprise: entreprise.data,
+      entreprise: entreprise.data ? { ...entreprise.data, signature_data_url: signature.dataUrl } : null,
     };
   };
 
@@ -257,7 +259,7 @@ export default function InvoicesPage() {
       notes: form.notes || null,
       conditions_paiement: form.conditions_paiement || null,
       penalites_retard: form.penalites_retard || null,
-      entreprise: entreprise.data,
+      entreprise: entreprise.data ? { ...entreprise.data, signature_data_url: signature.dataUrl } : null,
     };
   })();
 

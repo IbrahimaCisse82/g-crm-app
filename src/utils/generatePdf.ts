@@ -59,6 +59,8 @@ interface PdfData {
     devise?: string;
     logo_url?: string | null;
     pays?: string | null;
+    /** Signature électronique, déjà chargée en data URL (image privée) */
+    signature_data_url?: string | null;
   } | null;
 }
 
@@ -122,7 +124,6 @@ export function generatePdfHtml(data: PdfData): string {
   if (data.entreprise?.email) footerParts.push(esc(data.entreprise.email));
   if (data.entreprise?.ninea) footerParts.push(idLabel + ': ' + esc(data.entreprise.ninea));
   if (data.entreprise?.rccm) footerParts.push('RCCM: ' + esc(data.entreprise.rccm));
-  if (data.entreprise?.regime_fiscal) footerParts.push('Régime: ' + esc(data.entreprise.regime_fiscal));
 
   const html = `<!DOCTYPE html>
 <html lang="fr">
@@ -168,10 +169,15 @@ export function generatePdfHtml(data: PdfData): string {
   .legal strong { color: #431407; }
   .notes { margin-top: 14px; padding: 10px 12px; background: #f8f9fa; border-radius: 6px; font-size: 11px; color: #555; line-height: 1.5; }
   .notes strong { color: #333; }
-  .signature { margin-top: 30px; display: flex; justify-content: flex-end; }
-  .signature-box { width: 220px; border-top: 1px solid #999; padding-top: 6px; text-align: center; font-size: 10px; color: #777; }
+  /* Zone de signature en bas de page, juste au-dessus du pied de page */
+  .signature { margin-top: auto; padding-top: 28px; display: flex; justify-content: flex-end; }
+  .signature-box { width: 240px; text-align: center; font-size: 10px; color: #777; }
+  .signature-img { display: block; height: 80px; max-width: 220px; margin: 0 auto 4px; object-fit: contain; }
+  .signature-space { height: 80px; }
+  .signature-line { border-top: 1px solid #999; padding-top: 6px; }
+  .signature + .footer { margin-top: 16px; }
   .footer { margin-top: auto; text-align: center; color: #888; font-size: 9px; border-top: 1px solid #ddd; padding-top: 10px; line-height: 1.6; }
-  .content { flex: 1; }
+  .content { flex: 0 0 auto; }
   @media print {
     body { padding: 20px; min-height: 100vh; }
     @page { margin: 10mm; }
@@ -190,7 +196,6 @@ export function generatePdfHtml(data: PdfData): string {
       ${data.entreprise?.email ? `<p>${esc(data.entreprise.email)}</p>` : ''}
       ${data.entreprise?.ninea ? `<p><strong>${idLabel} :</strong> ${esc(data.entreprise.ninea)}</p>` : ''}
       ${data.entreprise?.rccm ? `<p><strong>RCCM :</strong> ${esc(data.entreprise.rccm)}</p>` : ''}
-      ${data.entreprise?.regime_fiscal ? `<p><strong>Régime fiscal :</strong> ${esc(data.entreprise.regime_fiscal)}</p>` : ''}
       </div>
     </div>
     <div class="doc-info">
@@ -281,12 +286,18 @@ export function generatePdfHtml(data: PdfData): string {
     ${retenuePct > 0 ? `<div style="margin-top:4px;"><strong>Retenue à la source :</strong> Conformément au ${esc(country.codeImpots)}, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.</div>` : ''}
     ${data.entreprise?.regime_fiscal === 'Exonéré' ? `<div style="margin-top:4px;"><strong>TVA non applicable</strong> — entreprise non assujettie à la TVA.</div>` : ''}
   </div>
-
-  <div class="signature">
-    <div class="signature-box">Signature & cachet de l'émetteur</div>
-  </div>
   ` : ''}
   </div>
+
+  ${data.type === 'facture' ? `
+  <div class="signature">
+    <div class="signature-box">
+      ${data.entreprise?.signature_data_url && /^data:image\/(png|jpeg|webp);base64,/.test(data.entreprise.signature_data_url)
+        ? `<img class="signature-img" src="${data.entreprise.signature_data_url}" alt="Signature"/>`
+        : '<div class="signature-space"></div>'}
+      <div class="signature-line">Signature & cachet de l'émetteur</div>
+    </div>
+  </div>` : ''}
 
   <div class="footer">
     ${footerParts.join(' — ')}
