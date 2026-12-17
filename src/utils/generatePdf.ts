@@ -56,6 +56,7 @@ interface PdfData {
     ninea?: string | null;
     rccm?: string | null;
     regime_fiscal?: string | null;
+    assujetti_tva?: boolean | null;
     devise?: string;
     logo_url?: string | null;
     pays?: string | null;
@@ -94,6 +95,8 @@ export function generatePdfHtml(data: PdfData): string {
   const articles = Array.isArray(data.articles) ? data.articles as PdfArticle[] : [];
   const companyName = esc(data.entreprise?.nom) || 'Mon Entreprise';
   const defaultTva = data.tva_pct ?? 0;
+  // Entreprise non assujettie : document sans aucune colonne ni ligne de TVA (sauf ancien document qui en comporte)
+  const sansTva = (data.entreprise?.assujetti_tva === false || data.entreprise?.regime_fiscal === 'Exonéré') && !(Number(data.montant_tva) > 0);
 
   // Récap TVA par taux (regroupe les lignes par taux)
   const tvaGroups = new Map<number, { base: number; tva: number }>();
@@ -233,9 +236,9 @@ export function generatePdfHtml(data: PdfData): string {
       <tr>
         <th>Désignation</th>
         <th class="right">Qté</th>
-        <th class="right">PU HT</th>
-        <th class="right">TVA</th>
-        <th class="right">Total HT</th>
+        <th class="right">${sansTva ? 'Prix unitaire' : 'PU HT'}</th>
+        ${sansTva ? '' : '<th class="right">TVA</th>'}
+        <th class="right">${sansTva ? 'Montant' : 'Total HT'}</th>
       </tr>
     </thead>
     <tbody>
@@ -245,7 +248,7 @@ export function generatePdfHtml(data: PdfData): string {
           <td>${esc(a.nom)}</td>
           <td class="right">${a.quantite}</td>
           <td class="right">${fmt(a.prix_unitaire, devise)}</td>
-          <td class="right">${rate}%</td>
+          ${sansTva ? '' : `<td class="right">${rate}%</td>`}
           <td class="right">${fmt(a.quantite * a.prix_unitaire, devise)}</td>
         </tr>`;
       }).join('')}
@@ -253,7 +256,7 @@ export function generatePdfHtml(data: PdfData): string {
   </table>
 
   <div class="totals">
-    ${sortedRates.length > 1 || (sortedRates.length === 1 && sortedRates[0] > 0) ? `
+    ${!sansTva && (sortedRates.length > 1 || (sortedRates.length === 1 && sortedRates[0] > 0)) ? `
     <div class="tva-recap">
       <div class="label">Récapitulatif TVA</div>
       ${sortedRates.map(rate => {
@@ -263,9 +266,9 @@ export function generatePdfHtml(data: PdfData): string {
       }).join('')}
     </div>` : ''}
     <div class="totals-box">
-      <div class="totals-row"><span>Total HT</span><span>${fmt(data.montant_ht, devise)}</span></div>
-      <div class="totals-row"><span>Total TVA</span><span>${fmt(data.montant_tva, devise)}</span></div>
-      <div class="totals-row total"><span>${data.type === 'avoir' ? 'Total avoir TTC' : 'Total TTC'}</span><span>${fmt(data.montant_ttc, devise)}</span></div>
+      ${sansTva ? '' : `<div class="totals-row"><span>Total HT</span><span>${fmt(data.montant_ht, devise)}</span></div>
+      <div class="totals-row"><span>Total TVA</span><span>${fmt(data.montant_tva, devise)}</span></div>`}
+      <div class="totals-row total"><span>${data.type === 'avoir' ? (sansTva ? 'Total avoir' : 'Total avoir TTC') : (sansTva ? 'Total' : 'Total TTC')}</span><span>${fmt(data.montant_ttc, devise)}</span></div>
       ${retenuePct > 0 ? `
         <div class="totals-row retenue"><span>Retenue à la source (${retenuePct}%)</span><span>− ${fmt(retenueAmount, devise)}</span></div>
         <div class="totals-row net"><span>Net à payer</span><span>${fmt(netAPayer, devise)}</span></div>
@@ -273,6 +276,7 @@ export function generatePdfHtml(data: PdfData): string {
     </div>
   </div>
   ${data.type === 'avoir' && data.motif ? `<div class="notes"><strong>Motif :</strong> ${esc(data.motif)}</div>` : ''}
+  ${sansTva && data.type !== 'facture' ? `<div class="notes"><strong>TVA non applicable</strong> — entreprise non assujettie à la TVA.</div>` : ''}
   `}
 
   <div class="amount-words">${arreteLabel} à la somme de : <strong>${esc(capitalize(montantEnLettres(montantFinal, devise)))}</strong>${retenuePct > 0 && data.type === 'facture' ? ' (net à payer)' : ''}.</div>
@@ -284,7 +288,7 @@ export function generatePdfHtml(data: PdfData): string {
     ${data.conditions_paiement ? `<div><strong>Conditions de paiement :</strong> ${esc(data.conditions_paiement)}</div>` : ''}
     ${penalites ? `<div style="margin-top:4px;"><strong>Pénalités de retard :</strong> ${esc(penalites)}</div>` : ''}
     ${retenuePct > 0 ? `<div style="margin-top:4px;"><strong>Retenue à la source :</strong> Conformément au ${esc(country.codeImpots)}, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.</div>` : ''}
-    ${data.entreprise?.regime_fiscal === 'Exonéré' ? `<div style="margin-top:4px;"><strong>TVA non applicable</strong> — entreprise non assujettie à la TVA.</div>` : ''}
+    ${sansTva ? `<div style="margin-top:4px;"><strong>TVA non applicable</strong> — entreprise non assujettie à la TVA.</div>` : ''}
   </div>
   ` : ''}
   </div>

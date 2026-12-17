@@ -16,13 +16,14 @@ import { computeTreasury } from '@/lib/treasury';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/formatDate';
 import { PAYMENT_MODES } from '@/types';
+import { fiscalOptions } from '@/lib/fiscalOptions';
 import type { FactureAchat } from '@/types/modules';
 
 type Line = { nom: string; quantite: number; prix_unitaire: number; tva_pct: number };
 const newLine = (): Line => ({ nom: '', quantite: 1, prix_unitaire: 0, tva_pct: 18 });
 
 export default function AchatsPage() {
-  const { fmt, produits, journal, comptes } = useApp();
+  const { fmt, produits, journal, comptes, entreprise } = useApp();
   const fournisseurs = useFournisseurs();
   const achats = useFacturesAchat();
   const [search, setSearch] = useUrlSearch();
@@ -126,7 +127,7 @@ export default function AchatsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:gap-3 mb-4">
         <Kpi label="Reste à payer aux fournisseurs" value={fmt(aPayer)} tone={aPayer > 0 ? 'danger' : 'default'} />
         <Kpi label="Factures en retard" value={enRetard.length} tone={enRetard.length ? 'warning' : 'default'} hint={enRetard.length ? fmt(enRetard.reduce((s, a) => s + reste(a), 0)) : undefined} />
-        <Kpi label="TVA déductible (total)" value={fmt(achats.data.reduce((s, a) => s + a.montant_tva, 0))} />
+        {fiscalOptions(entreprise.data).tva && <Kpi label="TVA déductible (total)" value={fmt(achats.data.reduce((s, a) => s + a.montant_tva, 0))} />}
       </div>
 
       <Panel
@@ -190,7 +191,7 @@ export default function AchatsPage() {
             ))}
             <div className="bg-background rounded-lg p-3 text-sm grid gap-1">
               <div className="flex justify-between"><span>Total HT</span><b>{fmt(totals.totalHT)}</b></div>
-              <div className="flex justify-between"><span>TVA déductible</span><b>{fmt(totals.totalTVA)}</b></div>
+              <div className="flex justify-between"><span>{fiscalOptions(entreprise.data).tva ? 'TVA déductible' : 'TVA facturée par le fournisseur'}</span><b>{fmt(totals.totalTVA)}</b></div>
               <div className="flex justify-between text-base"><span className="font-bold">Total TTC</span><b className="text-primary">{fmt(totals.totalTTC)}</b></div>
             </div>
             <p className="text-[11px] text-muted-foreground">Les articles dont le nom correspond à un produit suivi en stock entrent automatiquement dans le stock.</p>

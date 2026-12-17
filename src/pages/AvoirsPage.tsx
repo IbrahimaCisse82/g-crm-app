@@ -21,6 +21,7 @@ import type { ArticleLine } from '@/types';
 import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { fiscalOptions } from '@/lib/fiscalOptions';
 import { errorMessage } from '@/lib/errors';
 
 const defaultForm = {
@@ -40,7 +41,9 @@ export default function AvoirsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; numero: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const tva = entreprise.data?.tva ?? 18;
+  // Sans TVA : taux par défaut 0 ; un avoir sur une ancienne facture avec TVA garde les taux de ses lignes
+  const fo = fiscalOptions(entreprise.data);
+  const tva = fo.taux;
   const { totalHT, totalTVA, totalTTC } = computeDocumentTotals(articles, tva);
 
   let pre = avoirs.data;
@@ -200,7 +203,7 @@ export default function AvoirsPage() {
                   <th className={thClass}>Client</th>
                   <th className={thClass}>Facture source</th>
                   <th className={thClass}>Date</th>
-                  <th className={thClass}>Montant TTC</th>
+                  <th className={thClass}>{fo.tva ? 'Montant TTC' : 'Montant'}</th>
                   <th className={thClass}>Motif</th>
                   <th className={thClass}>Actions</th>
                 </tr>
@@ -268,8 +271,8 @@ export default function AvoirsPage() {
           </div>
           <div className="bg-background border border-border rounded-lg p-3 mb-3.5">
             <div className="flex justify-between text-xs mb-1"><span>Total HT</span><span className="font-bold">{fmt(totalHT)}</span></div>
-            <div className="flex justify-between text-xs mb-1"><span>TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>
-            <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Total avoir TTC</span><span className="text-destructive">{totalTTC > 0 ? '−' : ''}{fmt(totalTTC)}</span></div>
+            {(fo.tva || totalTVA > 0) && <div className="flex justify-between text-xs mb-1"><span>TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>}
+            <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>{fo.tva || totalTVA > 0 ? 'Total avoir TTC' : 'Total avoir'}</span><span className="text-destructive">{totalTTC > 0 ? '−' : ''}{fmt(totalTTC)}</span></div>
           </div>
           <div className="flex flex-col gap-1.5 mb-3">
             <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Motif</label>

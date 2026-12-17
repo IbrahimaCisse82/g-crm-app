@@ -8,6 +8,7 @@ import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import { montantDu } from '@/lib/fiscal';
 import { todayISO } from '@/lib/validation';
 import { exportCsv } from '@/utils/exportCsv';
+import { fiscalOptions } from '@/lib/fiscalOptions';
 import type { ArticleLine } from '@/types';
 
 type Mode = 'mois' | 'trimestre' | 'annee';
@@ -35,7 +36,8 @@ export default function RapportsPage() {
   const [ref, setRef] = useState(todayISO().slice(0, 7));
   const [from, to, label] = bounds(mode, ref);
   const inP = (d?: string | null) => !!d && d >= from && d <= to;
-  const defTva = Number(entreprise.data?.tva ?? 18);
+  const fo = fiscalOptions(entreprise.data);
+  const defTva = fo.taux;
 
   const r = useMemo(() => {
     const fac = factures.data.filter(f => inP(f.date_facture) && f.statut !== 'Annulée');
@@ -107,6 +109,8 @@ export default function RapportsPage() {
     });
     r.ach.forEach(a => {
       const lib = `Achat ${a.numero}${a.numero_fournisseur ? ` (${a.numero_fournisseur})` : ''} — ${fName(a.fournisseur_id)}`;
+      // Entreprise non assujettie : la TVA payée n'est pas récupérable, elle fait partie du coût d'achat
+      if (!fo.tva) { push(a.date_facture, 'AC', a.numero || '', '601', lib, a.montant_ttc, 0); push(a.date_facture, 'AC', a.numero || '', '401', lib, 0, a.montant_ttc); return; }
       push(a.date_facture, 'AC', a.numero || '', '601', lib, a.montant_ht, 0);
       if (a.montant_tva) push(a.date_facture, 'AC', a.numero || '', '4452', `TVA récupérable ${a.numero}`, a.montant_tva, 0);
       push(a.date_facture, 'AC', a.numero || '', '401', lib, 0, a.montant_ttc);
@@ -130,18 +134,19 @@ export default function RapportsPage() {
         <input type="month" aria-label="Période" className={`${inputCls} py-1.5 text-xs w-auto`} value={ref} max={todayISO().slice(0, 7)} onChange={e => e.target.value && setRef(e.target.value)} />
         <span className="text-sm font-bold text-foreground">{label}</span>
         <span className="flex-1" />
-        <button className={btnGhost} onClick={exportTva}><Download className="h-3.5 w-3.5" /> TVA (CSV)</button>
+        {fo.tva && <button className={btnGhost} onClick={exportTva}><Download className="h-3.5 w-3.5" /> TVA (CSV)</button>}
         <button className={btnGhost} onClick={exportSyscohada}><FileSpreadsheet className="h-3.5 w-3.5" /> Écritures SYSCOHADA</button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3 mb-4">
-        <Kpi label="Chiffre d'affaires HT (net des avoirs)" value={fmt(r.caHT)} />
-        <Kpi label="TVA nette à reverser" value={fmt(tvaNette)} tone={tvaNette > 0 ? 'danger' : 'success'} hint={tvaNette < 0 ? 'Crédit de TVA' : undefined} />
-        <Kpi label="Retenues BRS subies" value={fmt(r.brs)} hint="à imputer sur vos impôts" />
-        <Kpi label="Achats TTC" value={fmt(r.ach.reduce((s, a) => s + a.montant_ttc, 0))} />
+        <Kpi label={fo.tva ? "Chiffre d'affaires HT (net des avoirs)" : "Chiffre d'affaires (net des avoirs)"} value={fmt(r.caHT)} />
+        {fo.tva && <Kpi label="TVA nette à reverser" value={fmt(tvaNette)} tone={tvaNette > 0 ? 'danger' : 'success'} hint={tvaNette < 0 ? 'Crédit de TVA' : undefined} />}
+        {fo.brs && <Kpi label="Retenues BRS subies" value={fmt(r.brs)} hint="à imputer sur vos impôts" />}
+        <Kpi label={fo.tva ? 'Achats TTC' : 'Achats'} value={fmt(r.ach.reduce((s, a) => s + a.montant_ttc, 0))} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-x-4">
+{fo.tva && (
         <Panel title="Déclaration de TVA" subtitle={`${r.fac.length} facture(s), ${r.avo.length} avoir(s), ${r.ach.length} facture(s) d'achat sur la période`}>
           <Line l="TVA collectée" v={fmt(r.tvaCollectee)} />
           {[...r.byRate.entries()].filter(([, e]) => e.base || e.tva).sort((a, b) => b[0] - a[0]).map(([rate, e]) => (
@@ -150,6 +155,7 @@ export default function RapportsPage() {
           <Line l="− TVA déductible sur achats" v={fmt(r.tvaDeductible)} />
           <Line l={tvaNette >= 0 ? 'TVA nette à reverser' : 'Crédit de TVA'} v={fmt(Math.abs(tvaNette))} strong />
         </Panel>
+        )}
 
         <Panel title="Créances clients et dettes fournisseurs" subtitle="Reste dû au jour d'aujourd'hui, par ancienneté depuis l'échéance">
           {([['Non échu', 'nonEchu'], ['Retard 1 à 30 j', 'b30'], ['Retard 31 à 60 j', 'b60'], ['Retard 61 à 90 j', 'b90'], ['Retard de plus de 90 j', 'plus']] as const).map(([l, k]) => (

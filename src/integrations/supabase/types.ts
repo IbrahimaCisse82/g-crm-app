@@ -334,6 +334,8 @@ export type Database = {
           modules: string[] | null
           signature_path: string | null
           adresse: string | null
+          assujetti_tva: boolean
+          brs_active: boolean
           conditions_paiement_defaut: string | null
           created_at: string
           devise: string
@@ -357,6 +359,8 @@ export type Database = {
           modules?: string[] | null
           signature_path?: string | null
           adresse?: string | null
+          assujetti_tva?: boolean
+          brs_active?: boolean
           conditions_paiement_defaut?: string | null
           created_at?: string
           devise?: string
@@ -379,6 +383,8 @@ export type Database = {
           modules?: string[] | null
           signature_path?: string | null
           adresse?: string | null
+          assujetti_tva?: boolean
+          brs_active?: boolean
           conditions_paiement_defaut?: string | null
           created_at?: string
           devise?: string
