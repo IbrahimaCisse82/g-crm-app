@@ -31,6 +31,7 @@ import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
 import { errorMessage } from '@/lib/errors';
 import { useSignature } from '@/hooks/useSignature';
+import { fiscalOptions, lignesFiscales } from '@/lib/fiscalOptions';
 import { montantDu, penalitesPourPays, resolveCountry } from '@/lib/fiscal';
 
 const defaultForm = {
@@ -89,10 +90,12 @@ export default function InvoicesPage() {
   const { sorted, toggleSort, sortIndicator } = useSortableTable(dateFiltered, 'date_facture');
   const pagination = usePagination(sorted);
 
-  const tva = entreprise.data?.tva ?? 18;
+  // Options fiscales de l'entreprise : sans TVA et/ou sans BRS → rien ne s'affiche ni ne se calcule
+  const fo = fiscalOptions(entreprise.data);
+  const tva = fo.taux;
   // Calcul TVA par ligne (respecte le taux spécifique défini sur chaque article)
-  const retenuePct = Number(form.retenue_source_pct) || 0;
-  const { totalHT, totalTVA, totalTTC, montantRetenue, netAPayer } = computeDocumentTotals(articles, tva, retenuePct);
+  const retenuePct = fo.brs ? Number(form.retenue_source_pct) || 0 : 0;
+  const { totalHT, totalTVA, totalTTC, montantRetenue, netAPayer } = computeDocumentTotals(lignesFiscales(articles, fo), tva, retenuePct);
 
   const openNew = useCallback(() => {
     setAdvancedOpen(false);
@@ -169,7 +172,7 @@ export default function InvoicesPage() {
     }
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
-      computeDocumentTotals(validArticles, tva, retenuePct);
+      computeDocumentTotals(lignesFiscales(validArticles, fo), tva, retenuePct);
     if (ttc <= 0) { fieldError('Prix HT', 'Le montant de la facture doit être supérieur à 0 : indiquez un prix'); return; }
     // Chronologie : une facture ne peut être ni future, ni antérieure à la dernière facture émise
     // (une ancienne facture datée par erreur dans le futur ne bloque pas les suivantes)
@@ -507,7 +510,7 @@ export default function InvoicesPage() {
             </div>
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider min-w-0">Articles <span className="hidden sm:inline">(TVA modifiable par ligne)</span></label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider min-w-0">Articles {fo.tva && <span className="hidden sm:inline">(TVA modifiable par ligne)</span>}</label>
                 <button type="button" onClick={addArticleLine} className="text-sm lg:text-xs text-primary font-bold hover:underline shrink-0 py-2 px-1">＋ Ajouter</button>
               </div>
               {articles.map((a, i) => {
@@ -521,15 +524,16 @@ export default function InvoicesPage() {
                     </select>
                     <input aria-label="Désignation" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
                   </div>
-                  <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_6rem] lg:flex gap-2 items-end">
+                  <div className={`grid ${fo.tva ? 'grid-cols-[4.5rem_minmax(0,1fr)_6rem]' : 'grid-cols-[4.5rem_minmax(0,1fr)]'} lg:flex gap-2 items-end`}>
                     <label className="flex flex-col gap-1">
                       <span className="text-[11px] text-muted-foreground lg:hidden">Qté</span>
                       <input type="number" inputMode="numeric" min="1" aria-label="Qté" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full lg:w-14" placeholder="Qté" value={a.quantite} onChange={e => updateArticle(i, 'quantite', Number(e.target.value))} />
                     </label>
                     <label className="flex flex-col gap-1 min-w-0">
-                      <span className="text-[11px] text-muted-foreground lg:hidden">Prix HT</span>
+                      <span className="text-[11px] text-muted-foreground lg:hidden">{fo.tva ? 'Prix HT' : 'Prix unitaire'}</span>
                       <input type="number" inputMode="decimal" min="0" aria-label="Prix HT" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full lg:w-24" placeholder="Prix HT" value={a.prix_unitaire} onChange={e => updateArticle(i, 'prix_unitaire', Number(e.target.value))} />
                     </label>
+                    {fo.tva && (
                     <label className="flex flex-col gap-1">
                       <span className="text-[11px] text-muted-foreground lg:hidden">TVA</span>
                       <select
@@ -545,9 +549,10 @@ export default function InvoicesPage() {
                         <option value="18">18 %</option>
                       </select>
                     </label>
+                    )}
                   </div>
                   <div className="flex items-center justify-between lg:justify-end gap-2">
-                    <span className="text-sm lg:text-xs font-bold text-foreground lg:w-24 text-right">{fmt(a.quantite * a.prix_unitaire)} <span className="text-[11px] lg:text-[9px] font-normal text-muted-foreground">HT</span></span>
+                    <span className="text-sm lg:text-xs font-bold text-foreground lg:w-24 text-right">{fmt(a.quantite * a.prix_unitaire)} {fo.tva && <span className="text-[11px] lg:text-[9px] font-normal text-muted-foreground">HT</span>}</span>
                     {articles.length > 1 && <button type="button" onClick={() => removeArticleLine(i)} aria-label="Retirer la ligne" className="text-destructive text-sm w-10 h-10 lg:w-auto lg:h-auto lg:px-1 rounded-lg border border-border lg:border-0">✕</button>}
                   </div>
                 </div>
@@ -555,9 +560,9 @@ export default function InvoicesPage() {
               })}
             </div>
             <div className="bg-background border border-border rounded-lg p-3 mb-3.5">
-              <div className="flex justify-between text-xs mb-1"><span className="inline-flex items-center gap-1">Total HT <HelpTip term="ht" /></span><span className="font-bold">{fmt(totalHT)}</span></div>
-              <div className="flex justify-between text-xs mb-1"><span>Total TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>
-              <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span className="inline-flex items-center gap-1">Total TTC <HelpTip term="ttc" /></span><span className="text-primary">{fmt(totalTTC)}</span></div>
+              {fo.tva && <div className="flex justify-between text-xs mb-1"><span className="inline-flex items-center gap-1">Total HT <HelpTip term="ht" /></span><span className="font-bold">{fmt(totalHT)}</span></div>}
+              {fo.tva && <div className="flex justify-between text-xs mb-1"><span>Total TVA</span><span className="font-bold">{fmt(totalTVA)}</span></div>}
+              <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span className="inline-flex items-center gap-1">{fo.tva ? <>Total TTC <HelpTip term="ttc" /></> : 'Total'}</span><span className="text-primary">{fmt(totalTTC)}</span></div>
               {retenuePct > 0 && (
                 <>
                   <div className="flex justify-between text-xs mt-1.5 text-amber-700 dark:text-amber-400"><span>Retenue à la source ({retenuePct}%)</span><span className="font-bold">− {fmt(montantRetenue)}</span></div>
@@ -566,6 +571,7 @@ export default function InvoicesPage() {
               )}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5">
+              {fo.brs && (
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Retenue à la source (BRS, %) <HelpTip term="brs" /></label>
                 <select
@@ -578,6 +584,7 @@ export default function InvoicesPage() {
                   <option value="10">10%</option>
                 </select>
               </div>
+              )}
             <details
               className="group mt-1 rounded-xl border border-border bg-background/50 open:bg-transparent"
               open={advancedOpen}
@@ -617,7 +624,7 @@ export default function InvoicesPage() {
                 <div className="lg:sticky lg:top-0">
                   <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Aperçu PDF (temps réel)</div>
                   <PdfPreview data={livePdfData} />
-                  <p className="text-[10px] text-muted-foreground mt-2">Mentions DGI (BRS, régime fiscal, livraison, conditions) mises à jour automatiquement.</p>
+                  <p className="text-[10px] text-muted-foreground mt-2">Mentions légales (livraison, conditions de paiement{fo.brs ? ', BRS' : ''}) mises à jour automatiquement.</p>
                 </div>
               </div>
             )}

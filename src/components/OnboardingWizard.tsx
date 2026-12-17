@@ -11,6 +11,7 @@ import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import ModulesPicker from '@/components/ModulesPicker';
 import PhoneInput from '@/components/ux/PhoneInput';
 import { defaultCountry } from '@/lib/phone';
+import FiscalChoices from '@/components/FiscalChoices';
 import { ACTIVABLE, type ModuleId } from '@/lib/modules';
 
 const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'Modules', 'C\'est parti'];
@@ -29,6 +30,8 @@ export default function OnboardingWizard() {
     rccm: '',
     regime_fiscal: 'Réel',
     tva: 18,
+    assujetti_tva: true,
+    brs_active: true,
     devise: 'FCFA',
     conditions_paiement_defaut: 'Paiement à 30 jours',
     penalites_retard_defaut: 'Pénalités de retard : 1,5 % par mois de retard',
@@ -50,14 +53,14 @@ export default function OnboardingWizard() {
   if (!open) return null;
 
   const initialNom = form.nom || entreprise.data?.nom || '';
-  const set = (k: keyof typeof form, v: string | number) => setForm(f => ({ ...f, [k]: v }));
+  const set = (k: keyof typeof form, v: string | number | boolean) => setForm(f => ({ ...f, [k]: v }));
 
   const LABELS = { nom: 'Nom commercial', telephone: 'Téléphone', email: 'Email', devise: 'Devise', ninea: 'NINEA', rccm: 'RCCM', tva: 'TVA par défaut' } as const;
   const next = () => {
     clearFieldErrors();
     const err = step === 1
       ? companyError({ nom: initialNom, telephone: form.telephone, devise: form.devise }, 'NINEA', defaultCountry(entreprise.data?.pays))
-      : step === 2 ? companyError({ ninea: form.ninea, rccm: form.rccm, tva: form.tva }) : null;
+      : step === 2 ? companyError({ ninea: form.ninea, rccm: form.rccm, tva: form.assujetti_tva ? form.tva : 0 }) : null;
     if (err) { fieldError(LABELS[err.field], err.msg); return; }
     if (step === STEPS.length - 1) finish(); else setStep(s => s + 1);
   };
@@ -73,7 +76,9 @@ export default function OnboardingWizard() {
           ninea: form.ninea || entreprise.data?.ninea || null,
           rccm: form.rccm || entreprise.data?.rccm || null,
           regime_fiscal: form.regime_fiscal,
-          tva: Number(form.tva) || 0,
+          tva: form.assujetti_tva ? Number(form.tva) || 0 : 0,
+          assujetti_tva: form.assujetti_tva,
+          brs_active: form.brs_active,
           devise: form.devise,
           conditions_paiement_defaut: form.conditions_paiement_defaut || null,
           penalites_retard_defaut: form.penalites_retard_defaut || null,
@@ -154,17 +159,13 @@ export default function OnboardingWizard() {
                 <input className={inputCls} value={form.rccm} onChange={e => set('rccm', e.target.value)} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelCls}>Régime fiscal</label>
-                <select className={inputCls} value={form.regime_fiscal} onChange={e => set('regime_fiscal', e.target.value)}>
-                  {REGIMES_FISCAUX.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>TVA par défaut (%)</label>
-                <input type="number" className={inputCls} value={form.tva} onChange={e => set('tva', Number(e.target.value))} />
-              </div>
+            <FiscalChoices tva={form.assujetti_tva} brs={form.brs_active} taux={form.tva}
+              onChange={v => setForm(f => ({ ...f, ...v }))} />
+            <div>
+              <label className={labelCls}>Régime fiscal</label>
+              <select className={inputCls} value={form.regime_fiscal} onChange={e => set('regime_fiscal', e.target.value)}>
+                {REGIMES_FISCAUX.filter(r => r !== 'Exonéré').map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
             </div>
             <div>
               <label className={labelCls}>Conditions de paiement</label>

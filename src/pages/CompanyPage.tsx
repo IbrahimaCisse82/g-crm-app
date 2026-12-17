@@ -15,6 +15,7 @@ import { companyError } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import PhoneInput from '@/components/ux/PhoneInput';
 import { phoneError, defaultCountry } from '@/lib/phone';
+import FiscalChoices from '@/components/FiscalChoices';
 import { COUNTRIES, resolveCountry, penalitesPourPays, type CountryCode } from '@/lib/fiscal';
 
 export default function CompanyPage() {
@@ -35,9 +36,11 @@ export default function CompanyPage() {
     rccm: co?.rccm || '',
     slogan: co?.slogan || '',
     tva: co?.tva ?? 18,
+    assujetti_tva: co?.assujetti_tva !== false && co?.regime_fiscal !== 'Exonéré',
+    brs_active: co?.brs_active !== false,
     devise: co?.devise || 'FCFA',
     logo_url: co?.logo_url || '',
-    regime_fiscal: co?.regime_fiscal || 'Réel',
+    regime_fiscal: co?.regime_fiscal && co.regime_fiscal !== 'Exonéré' ? co.regime_fiscal : 'Réel',
     conditions_paiement_defaut: co?.conditions_paiement_defaut || '',
     penalites_retard_defaut: co?.penalites_retard_defaut || '',
     pays: resolveCountry(co).code as string,
@@ -55,9 +58,11 @@ export default function CompanyPage() {
         rccm: co.rccm || '',
         slogan: co.slogan || '',
         tva: co.tva ?? 18,
+        assujetti_tva: co.assujetti_tva !== false && co.regime_fiscal !== 'Exonéré',
+        brs_active: co.brs_active !== false,
         devise: co.devise || 'FCFA',
         logo_url: co.logo_url || '',
-        regime_fiscal: co.regime_fiscal || 'Réel',
+        regime_fiscal: co.regime_fiscal && co.regime_fiscal !== 'Exonéré' ? co.regime_fiscal : 'Réel',
         conditions_paiement_defaut: co.conditions_paiement_defaut || '',
         penalites_retard_defaut: co.penalites_retard_defaut || '',
         pays: resolveCountry(co).code,
@@ -116,7 +121,7 @@ export default function CompanyPage() {
 
   const save = async () => {
     clearFieldErrors();
-    const err = companyError({ nom: form.nom, telephone: form.telephone, email: form.email, ninea: form.ninea, rccm: form.rccm, tva: form.tva, devise: form.devise }, idLabel, defaultCountry(form.pays));
+    const err = companyError({ nom: form.nom, telephone: form.telephone, email: form.email, ninea: form.ninea, rccm: form.rccm, tva: form.assujetti_tva ? form.tva : 0, devise: form.devise }, idLabel, defaultCountry(form.pays));
     if (err) {
       const labels = { nom: 'Nom entreprise', telephone: 'Téléphone', email: 'Email', ninea: idLabel, rccm: 'RCCM', tva: 'TVA (%)', devise: 'Devise' } as const;
       fieldError(labels[err.field], err.msg);
@@ -205,9 +210,8 @@ export default function CompanyPage() {
               <Field label={`${idLabel} (identifiant fiscal)`} value={form.ninea} onChange={v => setForm({ ...form, ninea: v })} />
               <Field label="RCCM" value={form.rccm} onChange={v => setForm({ ...form, rccm: v })} />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Site web / Slogan" value={form.slogan} onChange={v => setForm({ ...form, slogan: v })} />
-              <Field label="TVA (%)" value={String(form.tva)} onChange={v => setForm({ ...form, tva: parseFloat(v) || 0 })} type="number" />
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Devise</label>
                 <select
@@ -232,6 +236,10 @@ export default function CompanyPage() {
                 {Object.values(COUNTRIES).map(c => <option key={c.code} value={c.code}>{c.nom}</option>)}
               </select>
             </div>
+            <div className="rounded-xl border border-border p-3.5">
+              <FiscalChoices tva={form.assujetti_tva} brs={form.brs_active} taux={form.tva}
+                onChange={v => setForm(f => ({ ...f, ...v, ...(v.assujetti_tva === true && f.regime_fiscal === 'Exonéré' ? { regime_fiscal: 'Réel' } : {}) }))} />
+            </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Régime fiscal (DGI)</label>
               <select
@@ -242,7 +250,6 @@ export default function CompanyPage() {
                 <option value="Réel">Réel</option>
                 <option value="Forfait">Forfait</option>
                 <option value="CGU">Contribution Globale Unique (CGU)</option>
-                <option value="Exonéré">Exonéré de TVA</option>
               </select>
             </div>
             <div className="flex flex-col gap-1.5">

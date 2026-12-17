@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
 import { errorMessage } from '@/lib/errors';
+import { fiscalOptions, lignesFiscales } from '@/lib/fiscalOptions';
 
 export default function QuotesPage() {
   const { devis, factures, clients, produits, entreprise, cliName, fmt, createModalTrigger, subscription } = useApp();
@@ -63,8 +64,9 @@ export default function QuotesPage() {
   const { sorted, toggleSort, sortIndicator } = useSortableTable(dateFiltered, 'date_devis');
   const pagination = usePagination(sorted);
 
-  const tva = entreprise.data?.tva ?? 18;
-  const { totalHT, totalTVA, totalTTC } = computeDocumentTotals(articles, tva);
+  const fo = fiscalOptions(entreprise.data);
+  const tva = fo.taux;
+  const { totalHT, totalTVA, totalTTC } = computeDocumentTotals(lignesFiscales(articles, fo), tva);
 
   const openNew = useCallback(() => {
     const now = new Date();
@@ -105,7 +107,7 @@ export default function QuotesPage() {
     if (p) setArticles(prev => prev.map((a, idx) => idx === i ? { ...a, nom: p.nom, prix_unitaire: p.prix } : a));
   };
 
-  const devisPdf = (d: typeof devis.data[0]): PdfData => ({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: entreprise.data?.tva ?? 18, notes: d.notes, entreprise: entreprise.data });
+  const devisPdf = (d: typeof devis.data[0]): PdfData => ({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: tva, notes: d.notes, entreprise: entreprise.data });
   const actionsFor = (d: typeof devis.data[0]): RowAction[] => [
     { label: 'Accepter', icon: Check, primary: true, onClick: () => updateStatus(d.id, 'Accepté'), hidden: d.statut !== 'En attente' },
     { label: 'Convertir en facture', icon: ArrowRightLeft, primary: true, onClick: () => convertToInvoice(d), hidden: d.statut !== 'Accepté' },
@@ -122,9 +124,7 @@ export default function QuotesPage() {
     if (articles.every(a => !a.nom?.trim())) { fieldError('Désignation', 'Ajoutez au moins un article (désignation)'); return; }
     const validArticles = articles.filter(a => a.nom);
     { const bad = validArticles.map(lineError).find(Boolean); if (bad) { fieldError(bad.startsWith('Le prix') ? 'Prix' : 'Qté', bad); return; } }
-    const ht = Math.round(validArticles.reduce((s, a) => s + a.quantite * a.prix_unitaire, 0));
-    const tvaMontant = Math.round(ht * tva / 100);
-    const ttc = ht + tvaMontant;
+    const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc } = computeDocumentTotals(lignesFiscales(validArticles, fo), tva);
     if (ttc <= 0) { fieldError('Prix', 'Le montant du devis doit être supérieur à 0 : indiquez un prix'); return; }
     const dateErr = checkDocDate(form.date_devis, 'La date du devis');
     if (dateErr) { fieldError('Date', dateErr); return; }
@@ -224,7 +224,7 @@ export default function QuotesPage() {
                 <tr>
                   <th className={thClass} onClick={() => toggleSort('numero')}>N°{sortIndicator('numero')}</th>
                   <th className={thClass}>Client</th>
-                  <th className={thClass} onClick={() => toggleSort('montant_ttc')}>TTC{sortIndicator('montant_ttc')}</th>
+                  <th className={thClass} onClick={() => toggleSort('montant_ttc')}>{fo.tva ? 'TTC' : 'Montant'}{sortIndicator('montant_ttc')}</th>
                   <th className={thClass} onClick={() => toggleSort('date_devis')}>Date{sortIndicator('date_devis')}</th>
                   <th className={thClass} onClick={() => toggleSort('validite_jours')}>Validité{sortIndicator('validite_jours')}</th>
                   <th className={thClass} onClick={() => toggleSort('statut')}>Statut{sortIndicator('statut')}</th>
@@ -306,9 +306,9 @@ export default function QuotesPage() {
               ))}
             </div>
             <div className="bg-background border border-border rounded-lg p-3 mb-3.5">
-              <div className="flex justify-between text-xs mb-1"><span>Total HT</span><span className="font-bold">{fmt(totalHT)}</span></div>
-              <div className="flex justify-between text-xs mb-1"><span>TVA ({tva}%)</span><span className="font-bold">{fmt(totalTVA)}</span></div>
-              <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>Total TTC</span><span className="text-primary">{fmt(totalTTC)}</span></div>
+              {fo.tva && <div className="flex justify-between text-xs mb-1"><span>Total HT</span><span className="font-bold">{fmt(totalHT)}</span></div>}
+              {fo.tva && <div className="flex justify-between text-xs mb-1"><span>TVA ({tva}%)</span><span className="font-bold">{fmt(totalTVA)}</span></div>}
+              <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span>{fo.tva ? 'Total TTC' : 'Total'}</span><span className="text-primary">{fmt(totalTTC)}</span></div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Notes</label>
