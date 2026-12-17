@@ -43,13 +43,18 @@ export const useFournisseurs = () => useOwnTable<Fournisseur>('fournisseurs', 'n
 export function useFacturesAchat() {
   const t = useOwnTable<FactureAchat>('factures_achat', 'date_facture');
   const qc = useQueryClient();
+  // Une facture d'achat fait entrer du stock : on rafraîchit produits et mouvements
+  const stock = () => { qc.invalidateQueries({ queryKey: ['produits'] }); qc.invalidateQueries({ queryKey: ['mouvements_stock'] }); };
+  const add = async (row: Record<string, unknown>) => { await t.add(row); stock(); };
+  const update = async (id: string, row: Record<string, unknown>) => { await t.update(id, row); stock(); };
+  const archive = async (id: string) => { await t.archive(id); stock(); };
   const pay = async (id: string, amount: number, mode: string, date: string) => {
     const { error } = await supabase.rpc('record_purchase_payment' as never, { _facture_achat_id: id, _amount: amount, _mode: mode, _date: date } as never);
     if (error) throw error;
     t.refresh();
     qc.invalidateQueries({ queryKey: ['journal'] });
   };
-  return { ...t, pay };
+  return { ...t, add, update, archive, pay };
 }
 
 export function useMouvementsStock() {

@@ -59,19 +59,19 @@ export function useFactures() {
   const add = async (row: Omit<TablesInsert<'factures'>, 'user_id'>) => {
     const { error } = await supabase.from('factures').insert({ ...row, user_id: user!.id });
     if (error) throw error;
-    qc.invalidateQueries({ queryKey: key });
+    qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: ['produits'] }); qc.invalidateQueries({ queryKey: ['mouvements_stock'] });
   };
 
   const update = async (id: string, updates: TablesUpdate<'factures'>) => {
     const { error } = await supabase.from('factures').update(updates).eq('id', id);
     if (error) throw error;
-    qc.invalidateQueries({ queryKey: key });
+    qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: ['produits'] }); qc.invalidateQueries({ queryKey: ['mouvements_stock'] });
   };
 
   const remove = async (id: string) => {
     const { error } = await supabase.rpc('archive_record' as never, { _table: 'factures', _id: id } as never);
     if (error) throw error;
-    qc.invalidateQueries({ queryKey: key });
+    qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: ['produits'] }); qc.invalidateQueries({ queryKey: ['mouvements_stock'] });
   };
 
   const nextNumero = async (): Promise<string> => {

@@ -69,7 +69,7 @@ export default function RapportsPage() {
   const age = (d: string) => Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`)) / DAY);
   const buckets = (items: { ech: string; reste: number }[]) => {
     const b = { nonEchu: 0, b30: 0, b60: 0, b90: 0, plus: 0 };
-    items.forEach(i => { const a = age(i.ech); if (a < 0) b.nonEchu += i.reste; else if (a <= 30) b.b30 += i.reste; else if (a <= 60) b.b60 += i.reste; else if (a <= 90) b.b90 += i.reste; else b.plus += i.reste; });
+    items.forEach(i => { const a = age(i.ech); if (a <= 0) b.nonEchu += i.reste; else if (a <= 30) b.b30 += i.reste; else if (a <= 60) b.b60 += i.reste; else if (a <= 90) b.b90 += i.reste; else b.plus += i.reste; });
     return b;
   };
   const creances = buckets(factures.data.map(f => ({ ech: f.date_echeance || f.date_facture, reste: Math.max(0, Math.round(montantDu(f) - (f.montant_regle || 0))) })).filter(x => x.reste > 0));
