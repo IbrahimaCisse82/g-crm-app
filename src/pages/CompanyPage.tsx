@@ -3,7 +3,7 @@ import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Upload, X, Trash2 } from 'lucide-react';
+import { Upload, Trash2 } from 'lucide-react';
 import { useProfile } from '@/hooks/useSupabaseData';
 import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -90,16 +90,24 @@ export default function CompanyPage() {
 
       // Add cache-busting
       const url = `${publicUrl}?t=${Date.now()}`;
+      // Enregistré tout de suite : le logo ne dépend pas du bouton « Sauvegarder » du formulaire.
+      await entreprise.upsert({ logo_url: url });
       setForm(f => ({ ...f, logo_url: url }));
-      toast.success('Logo uploadé !');
+      toast.success('Logo enregistré : il apparaît sur vos factures, devis, reçus et avoirs');
     } catch (e: unknown) {
-      toast.error(errorMessage(e, 'Erreur upload'));
+      toast.error(errorMessage(e, "Impossible d'envoyer le logo"));
     }
     setUploading(false);
   };
 
-  const removeLogo = () => {
-    setForm(f => ({ ...f, logo_url: '' }));
+  const removeLogo = async () => {
+    try {
+      await entreprise.upsert({ logo_url: null });
+      setForm(f => ({ ...f, logo_url: '' }));
+      toast.success('Logo retiré');
+    } catch (e: unknown) {
+      toast.error(errorMessage(e, 'Impossible de retirer le logo'));
+    }
   };
 
   const save = async () => {
@@ -143,15 +151,6 @@ export default function CompanyPage() {
                       alt="Logo"
                       className="h-16 w-16 object-contain rounded-lg border border-border bg-background"
                     />
-                    <button
-                      type="button"
-                      onClick={removeLogo}
-                      aria-label="Retirer le logo"
-                      title="Retirer le logo"
-                      className="absolute -top-2.5 -right-2.5 h-8 w-8 flex items-center justify-center bg-destructive text-destructive-foreground rounded-full shadow-md lg:h-6 lg:w-6 lg:-top-1.5 lg:-right-1.5 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
-                    >
-                      <X className="h-4 w-4 lg:h-3 lg:w-3" />
-                    </button>
                   </div>
                 ) : (
                   <div
@@ -177,8 +176,17 @@ export default function CompanyPage() {
                   disabled={uploading}
                   className="text-xs text-primary font-semibold hover:underline disabled:opacity-50"
                 >
-                  {uploading ? '⏳ Upload...' : form.logo_url ? 'Changer' : 'Uploader un logo'}
+                  {uploading ? 'Envoi en cours…' : form.logo_url ? 'Changer' : 'Ajouter un logo'}
                 </button>
+                {form.logo_url && !uploading && (
+                  <button
+                    type="button"
+                    onClick={removeLogo}
+                    className="text-xs text-destructive font-semibold hover:underline"
+                  >
+                    Retirer
+                  </button>
+                )}
               </div>
             </div>
 
