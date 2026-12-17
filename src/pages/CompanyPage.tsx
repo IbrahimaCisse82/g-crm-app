@@ -9,6 +9,8 @@ import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import BiometricSettingsCard from '@/components/BiometricSettingsCard';
 import { errorMessage } from '@/lib/errors';
+import { companyError } from '@/lib/validation';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { COUNTRIES, resolveCountry, penalitesPourPays, type CountryCode } from '@/lib/fiscal';
 
 export default function CompanyPage() {
@@ -101,6 +103,13 @@ export default function CompanyPage() {
   };
 
   const save = async () => {
+    clearFieldErrors();
+    const err = companyError({ nom: form.nom, telephone: form.telephone, email: form.email, ninea: form.ninea, rccm: form.rccm, tva: form.tva, devise: form.devise }, idLabel);
+    if (err) {
+      const labels = { nom: 'Nom entreprise', telephone: 'Téléphone', email: 'Email', ninea: idLabel, rccm: 'RCCM', tva: 'TVA (%)', devise: 'Devise' } as const;
+      fieldError(labels[err.field], err.msg);
+      return;
+    }
     setSaving(true);
     try {
       const { pays, ...rest } = form;

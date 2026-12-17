@@ -6,6 +6,8 @@ import { Building2, Receipt, Rocket, Check, ArrowRight, ArrowLeft } from 'lucide
 import { REGIMES_FISCAUX } from '@/types';
 import { toast } from 'sonner';
 import { errorMessage } from '@/lib/errors';
+import { companyError } from '@/lib/validation';
+import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 
 const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'C\'est parti'];
 
@@ -44,6 +46,16 @@ export default function OnboardingWizard() {
 
   const initialNom = form.nom || entreprise.data?.nom || '';
   const set = (k: keyof typeof form, v: string | number) => setForm(f => ({ ...f, [k]: v }));
+
+  const LABELS = { nom: 'Nom commercial', telephone: 'Téléphone', email: 'Email', devise: 'Devise', ninea: 'NINEA', rccm: 'RCCM', tva: 'TVA par défaut' } as const;
+  const next = () => {
+    clearFieldErrors();
+    const err = step === 1
+      ? companyError({ nom: initialNom, telephone: form.telephone, devise: form.devise })
+      : step === 2 ? companyError({ ninea: form.ninea, rccm: form.rccm, tva: form.tva }) : null;
+    if (err) { fieldError(LABELS[err.field], err.msg); return; }
+    if (step === STEPS.length - 1) finish(); else setStep(s => s + 1);
+  };
 
   const finish = async (skip = false) => {
     setSaving(true);
@@ -185,7 +197,7 @@ export default function OnboardingWizard() {
             {step === 0 ? 'Passer' : <><ArrowLeft className="w-3.5 h-3.5" /> Retour</>}
           </button>
           <button
-            onClick={() => (step === STEPS.length - 1 ? finish() : setStep(s => s + 1))}
+            onClick={next}
             disabled={saving || (step === 1 && !initialNom.trim())}
             className="px-4 py-2 text-xs font-bold rounded-lg gradient-primary text-primary-foreground disabled:opacity-50 flex items-center gap-1.5"
           >
