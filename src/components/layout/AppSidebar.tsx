@@ -5,7 +5,7 @@ import { Section, sectionPaths } from '@/types';
 import { useIsAdmin } from '@/hooks/useAdmin';
 import { activeModules, type ModuleId } from '@/lib/modules';
 
-type NavItem = { section: Section; icon: string; label: string };
+type NavItem = { section: Section; icon: string; label: string; module?: ModuleId };
 
 /** Menu par modules : un groupe n'apparaît que si son module est activé (Paramètres → Modules). */
 const NAV_GROUPS: { title: string; module?: ModuleId; items: NavItem[] }[] = [
@@ -16,13 +16,20 @@ const NAV_GROUPS: { title: string; module?: ModuleId; items: NavItem[] }[] = [
     { section: 'factures', icon: '🧾', label: 'Factures' },
     { section: 'avoirs', icon: '📝', label: 'Avoirs' },
     { section: 'recus', icon: '🧾', label: 'Reçus' },
+    { section: 'relances', icon: '🔔', label: 'Relances', module: 'relances' },
     { section: 'produits', icon: '📦', label: 'Produits & Services' },
   ] },
-  { title: 'Dépenses', module: 'depenses', items: [{ section: 'depenses', icon: '💸', label: 'Dépenses' }] },
+  { title: 'Achats & Dépenses', items: [
+    { section: 'fournisseurs', icon: '🚚', label: 'Fournisseurs', module: 'achats' },
+    { section: 'achats', icon: '📥', label: "Factures d'achat", module: 'achats' },
+    { section: 'depenses', icon: '💸', label: 'Dépenses', module: 'depenses' },
+  ] },
+  { title: 'Stock', module: 'stock', items: [{ section: 'stock', icon: '🏷️', label: 'Stock & inventaire' }] },
   { title: 'Trésorerie', module: 'tresorerie', items: [
     { section: 'caisse', icon: '🏦', label: 'Caisse & comptes' },
     { section: 'journal', icon: '📒', label: 'Journal' },
   ] },
+  { title: 'Rapports', module: 'rapports', items: [{ section: 'rapports', icon: '📈', label: 'Rapports & TVA' }] },
   { title: 'Paramètres', items: [
     { section: 'entreprise', icon: '⚙️', label: 'Entreprise & modules' },
     { section: 'abonnement', icon: '👑', label: 'Abonnement' },
@@ -65,7 +72,7 @@ export default function AppSidebar() {
         </div>
 
         <nav className="flex-1 px-2.5 py-2 overflow-y-auto" aria-label="Menu des modules">
-          {NAV_GROUPS.filter(g => !g.module || mods.has(g.module)).map((g, gi) => (
+          {NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(i => !i.module || mods.has(i.module)) })).filter(g => g.items.length && (!g.module || mods.has(g.module))).map((g, gi) => (
             <div key={g.title}>
               {gi > 0 && <div className="h-px bg-sidebar-border my-1.5 mx-2" />}
               <div className="text-[11px] lg:text-[9px] font-bold tracking-[1.8px] uppercase text-muted-foreground px-2 pt-3 lg:pt-2.5 pb-1">{g.title}</div>

@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { HelpTip } from '@/components/ux/HelpTip';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { checkDocDate, maxDate, todayISO, lineError, echeanceParDefaut } from '@/lib/validation';
+import { checkDocDate, maxDate, todayISO, lineError, echeanceParDefaut, stockShortage } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { PdfPreview } from '@/components/PdfPreview';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
@@ -162,6 +162,11 @@ export default function InvoicesPage() {
     if (form.date_echeance && form.date_echeance < form.date_facture) { fieldError('Date échéance', "L'échéance doit être après la date de facture"); return; }
     const validArticles = articles.filter(a => a.nom);
     { const bad = validArticles.map(lineError).find(Boolean); if (bad) { fieldError(bad.startsWith('Le prix') ? 'Prix' : 'Qté', bad); return; } }
+    // Stock : on ne facture pas plus que la quantité disponible des articles suivis
+    {
+      const stockErr = stockShortage(validArticles, produits.data as never, editId ? (factures.data.find(f => f.id === editId)?.articles as never) : []);
+      if (stockErr) { fieldError('Qté', stockErr); return; }
+    }
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
       computeDocumentTotals(validArticles, tva, retenuePct);

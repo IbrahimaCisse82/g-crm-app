@@ -23,8 +23,10 @@ import { errorMessage } from '@/lib/errors';
 import { montantDu } from '@/lib/fiscal';
 
 /** Écritures adossées à une pièce émise (facture payée ou reçu) : on ne les supprime pas, on émet un avoir. */
-const isLockedEntry = (j: { facture_id: string | null; categorie: string | null }) => !!j.facture_id || j.categorie === 'Encaissement divers';
-const lockReason = (j: { facture_id: string | null }) => j.facture_id
+const isLockedEntry = (j: { facture_id: string | null; categorie: string | null }) => !!j.facture_id || !!(j as { facture_achat_id?: string | null }).facture_achat_id || j.categorie === 'Encaissement divers';
+const lockReason = (j: { facture_id: string | null }) => (j as { facture_achat_id?: string | null }).facture_achat_id
+  ? "Paiement d'une facture fournisseur : il est conservé"
+  : j.facture_id
   ? "Paiement lié à une facture : pour l'annuler, émettez un avoir"
   : 'Encaissement lié à un reçu émis : il est conservé (pièce comptable)';
 
