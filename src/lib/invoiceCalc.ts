@@ -5,13 +5,16 @@
  * Règles :
  * - TVA calculée ligne par ligne (taux spécifique de la ligne, sinon taux par défaut).
  * - TVA totale arrondie à l'unité (FCFA, pas de centimes).
- * - Retenue à la source (BRS) calculée sur le HT, arrondie à l'unité.
+ * - Retenue à la source (BRS) calculée sur le HT des prestations de services seulement (lignes marquées
+ *   service: false exclues, ex. marchandises) ; sans marquage, sur tout le HT ; arrondie à l'unité.
  * - Net à payer = TTC − retenue.
  */
 export interface CalcLine {
   quantite?: number | null;
   prix_unitaire?: number | null;
   tva_pct?: number | null;
+  /** false = bien / marchandise (hors base de la BRS) ; true ou absent = prestation de services */
+  service?: boolean;
 }
 
 export interface DocumentTotals {
@@ -19,6 +22,8 @@ export interface DocumentTotals {
   totalTVA: number;
   totalTTC: number;
   montantRetenue: number;
+  /** HT soumis à la retenue (prestations de services) */
+  baseRetenue: number;
   netAPayer: number;
   /** Bases et TVA regroupées par taux, triées par taux croissant */
   tvaParTaux: { rate: number; base: number; tva: number }[];
@@ -34,6 +39,7 @@ export function computeDocumentTotals(
   const groups = new Map<number, { base: number; tva: number }>();
   let totalHT = 0;
   let tvaBrute = 0;
+  let baseServices = 0;
 
   for (const l of lines) {
     const base = num(l.quantite) * num(l.prix_unitaire);
@@ -41,6 +47,7 @@ export function computeDocumentTotals(
     const tva = (base * rate) / 100;
     totalHT += base;
     tvaBrute += tva;
+    if (l.service !== false) baseServices += base;
     const g = groups.get(rate) || { base: 0, tva: 0 };
     g.base += base;
     g.tva += tva;
@@ -51,13 +58,15 @@ export function computeDocumentTotals(
   const totalTVA = Math.round(tvaBrute);
   const totalTTC = totalHT + totalTVA;
   const pct = Math.max(0, num(retenuePct));
-  const montantRetenue = pct > 0 ? Math.round((totalHT * pct) / 100) : 0;
+  const baseRetenue = Math.round(baseServices);
+  const montantRetenue = pct > 0 ? Math.round((baseRetenue * pct) / 100) : 0;
 
   return {
     totalHT,
     totalTVA,
     totalTTC,
     montantRetenue,
+    baseRetenue,
     netAPayer: totalTTC - montantRetenue,
     tvaParTaux: Array.from(groups.entries())
       .sort(([a], [b]) => a - b)

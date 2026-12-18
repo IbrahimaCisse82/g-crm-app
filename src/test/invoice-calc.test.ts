@@ -66,3 +66,22 @@ describe('répartition d\'un encaissement', () => {
     expect(() => computePayment(1000, 0, -10)).toThrow(/invalide/);
   });
 });
+
+describe('BRS sur les seules prestations de services', () => {
+  it('exclut les marchandises de la base de la retenue', () => {
+    const t = computeDocumentTotals([
+      { quantite: 2, prix_unitaire: 15000, tva_pct: 18, service: false },
+      { quantite: 1, prix_unitaire: 50000, tva_pct: 0, service: true },
+    ], 18, 5);
+    expect(t.totalHT).toBe(80000);
+    expect(t.baseRetenue).toBe(50000);
+    expect(t.montantRetenue).toBe(2500);
+    expect(t.netAPayer).toBe(85400 - 2500);
+  });
+  it('facture de marchandises seules : aucune retenue', () => {
+    expect(computeDocumentTotals([{ quantite: 3, prix_unitaire: 1000, service: false }], 18, 5).montantRetenue).toBe(0);
+  });
+  it('sans marquage : base = tout le HT (anciens appels)', () => {
+    expect(computeDocumentTotals([{ quantite: 1, prix_unitaire: 10000 }], 18, 5).montantRetenue).toBe(500);
+  });
+});
