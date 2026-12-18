@@ -95,7 +95,13 @@ export default function InvoicesPage() {
   const tva = fo.taux;
   // Calcul TVA par ligne (respecte le taux spécifique défini sur chaque article)
   const retenuePct = fo.brs ? Number(form.retenue_source_pct) || 0 : 0;
-  const { totalHT, totalTVA, totalTTC, montantRetenue, netAPayer } = computeDocumentTotals(lignesFiscales(articles, fo), tva, retenuePct);
+  // BRS : seules les prestations de services y sont soumises. Une ligne est une marchandise si elle
+  // correspond à un article de type « Produit » ; une ligne libre ou un service est une prestation.
+  const marquerServices = <T extends { nom: string }>(lines: T[]) => lines.map(l => {
+    const p = produits.data.find(x => x.nom.trim().toLowerCase() === (l.nom || '').trim().toLowerCase());
+    return { ...l, service: p ? p.type !== 'Produit' : true };
+  });
+  const { totalHT, totalTVA, totalTTC, montantRetenue, baseRetenue, netAPayer } = computeDocumentTotals(marquerServices(lignesFiscales(articles, fo)), tva, retenuePct);
 
   const openNew = useCallback(() => {
     setAdvancedOpen(false);
@@ -172,7 +178,7 @@ export default function InvoicesPage() {
     }
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =
-      computeDocumentTotals(lignesFiscales(validArticles, fo), tva, retenuePct);
+      computeDocumentTotals(marquerServices(lignesFiscales(validArticles, fo)), tva, retenuePct);
     if (ttc <= 0) { fieldError('Prix HT', 'Le montant de la facture doit être supérieur à 0 : indiquez un prix'); return; }
     // Chronologie : une facture ne peut être ni future, ni antérieure à la dernière facture émise
     // (une ancienne facture datée par erreur dans le futur ne bloque pas les suivantes)
@@ -565,7 +571,7 @@ export default function InvoicesPage() {
               <div className="flex justify-between text-sm font-black border-t border-border pt-1.5 mt-1.5"><span className="inline-flex items-center gap-1">{fo.tva ? <>Total TTC <HelpTip term="ttc" /></> : 'Total'}</span><span className="text-primary">{fmt(totalTTC)}</span></div>
               {retenuePct > 0 && (
                 <>
-                  <div className="flex justify-between text-xs mt-1.5 text-amber-700 dark:text-amber-400"><span>Retenue à la source ({retenuePct}%)</span><span className="font-bold">− {fmt(montantRetenue)}</span></div>
+                  <div className="flex justify-between text-xs mt-1.5 text-amber-700 dark:text-amber-400"><span>Retenue à la source ({retenuePct}%{baseRetenue !== totalHT ? ` sur ${fmt(baseRetenue)} de prestations` : ''})</span><span className="font-bold shrink-0">− {fmt(montantRetenue)}</span></div>
                   <div className="flex justify-between text-sm font-black border-t border-success pt-1.5 mt-1.5 text-success"><span className="inline-flex items-center gap-1">Net à payer <HelpTip term="net" /></span><span>{fmt(netAPayer)}</span></div>
                 </>
               )}

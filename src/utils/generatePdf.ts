@@ -288,7 +288,7 @@ export function generatePdfHtml(data: PdfData): string {
   <div class="legal">
     ${data.conditions_paiement ? `<div><strong>Conditions de paiement :</strong> ${esc(data.conditions_paiement)}</div>` : ''}
     ${penalites ? `<div style="margin-top:4px;"><strong>Pénalités de retard :</strong> ${esc(penalites)}</div>` : ''}
-    ${retenuePct > 0 ? `<div style="margin-top:4px;"><strong>Retenue à la source :</strong> Conformément au ${esc(country.codeImpots)}, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT.</div>` : ''}
+    ${retenuePct > 0 ? `<div style="margin-top:4px;"><strong>Retenue à la source :</strong> Conformément au ${esc(country.codeImpots)}, une retenue à la source de ${retenuePct}% est appliquée sur le montant HT des prestations de services.</div>` : ''}
     ${sansTva ? `<div style="margin-top:4px;"><strong>TVA non applicable</strong> — entreprise non assujettie à la TVA.</div>` : ''}
   </div>
   ` : ''}
