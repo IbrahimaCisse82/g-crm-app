@@ -293,18 +293,24 @@ export default function QuotesPage() {
                 <button onClick={addLine} className="text-xs text-primary font-bold hover:underline">＋ Ajouter</button>
               </div>
               {articles.map((a, i) => (
-                <div key={i} className="flex gap-2 items-end mb-2 flex-wrap">
-                  <div className="flex-1 min-w-[140px]">
-                    <select className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full mb-1" value="" onChange={e => selectProduct(i, e.target.value)}>
-                      <option value="">Choisir produit...</option>
-                      {produits.data.map(p => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prix)})</option>)}
-                    </select>
-                    <input className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
+                <div key={i} className="rounded-xl border border-border p-2.5 mb-2 space-y-2">
+                  <select aria-label="Choisir un produit" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-2.5 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={produits.data.find(p => p.nom === a.nom)?.id ?? ''} onChange={e => selectProduct(i, e.target.value)}>
+                    <option value="">Choisir produit...</option>
+                    {produits.data.map(p => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prix)})</option>)}
+                  </select>
+                  <input aria-label="Désignation" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
+                  <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2">
+                    <label className="flex flex-col gap-1"><span className="text-[11px] text-muted-foreground">Qté</span>
+                      <input aria-label="Qté" type="number" min="1" inputMode="decimal" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-2.5 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={a.quantite} onChange={e => updateArticle(i, 'quantite', Number(e.target.value))} />
+                    </label>
+                    <label className="flex flex-col gap-1"><span className="text-[11px] text-muted-foreground">{fo.tva ? 'Prix HT' : 'Prix unitaire'}</span>
+                      <input aria-label="Prix" type="number" min="0" inputMode="numeric" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-2.5 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={a.prix_unitaire} onChange={e => updateArticle(i, 'prix_unitaire', Number(e.target.value))} />
+                    </label>
                   </div>
-                  <input type="number" min="1" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-16" placeholder="Qté" value={a.quantite} onChange={e => updateArticle(i, 'quantite', Number(e.target.value))} />
-                  <input type="number" min="0" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-24" placeholder="Prix" value={a.prix_unitaire} onChange={e => updateArticle(i, 'prix_unitaire', Number(e.target.value))} />
-                  <span className="text-xs font-bold text-foreground w-24 text-right">{fmt(a.quantite * a.prix_unitaire)}</span>
-                  {articles.length > 1 && <button onClick={() => removeLine(i)} className="text-destructive text-xs px-1">✕</button>}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-foreground">{fmt(a.quantite * a.prix_unitaire)}{fo.tva && <span className="text-[11px] font-normal text-muted-foreground"> HT</span>}</span>
+                    {articles.length > 1 && <button onClick={() => removeLine(i)} aria-label="Retirer la ligne" className="w-10 h-10 flex items-center justify-center rounded-lg border border-border text-destructive">✕</button>}
+                  </div>
                 </div>
               ))}
             </div>
