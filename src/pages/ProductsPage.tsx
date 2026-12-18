@@ -13,15 +13,20 @@ import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { isWholeAmount, norm } from '@/lib/validation';
+import { activiteOf, catalogueLabel, typeParDefaut, uniteParDefaut } from '@/lib/activite';
 import { errorMessage } from '@/lib/errors';
 
 export default function ProductsPage() {
-  const { produits, fmt, createModalTrigger } = useApp();
+  const { produits, fmt, createModalTrigger, entreprise } = useApp();
+  // Activité de l'entreprise : produits seuls, services seuls ou les deux
+  const act = activiteOf(entreprise.data);
+  const blank = () => ({ nom: '', type: typeParDefaut(act) as string, prix: 0, unite: uniteParDefaut(act), description: '' });
+  const showTypeTabs = act === 'mixte' || produits.data.some(p => (p.type || 'Service') !== typeParDefaut(act));
   const [search, setSearch] = useUrlSearch();
   const [typeFilter, setTypeFilter] = useState<'all' | 'Service' | 'Produit'>('all');
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState({ nom: '', type: 'Service', prix: 0, unite: 'forfait', description: '' });
+  const [form, setForm] = useState(blank);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; nom: string } | null>(null);
   const triggerRef = useRef(createModalTrigger);
 
@@ -35,7 +40,7 @@ export default function ProductsPage() {
   const { sorted, toggleSort, sortIndicator } = useSortableTable(filtered);
   const pagination = usePagination(sorted);
 
-  const openNew = () => { setEditId(null); setForm({ nom: '', type: 'Service', prix: 0, unite: 'forfait', description: '' }); setShowModal(true); };
+  const openNew = () => { setEditId(null); setForm(blank()); setShowModal(true); };
   const openEdit = (p: typeof produits.data[0]) => { setEditId(p.id); setForm({ nom: p.nom, type: p.type || 'Service', prix: p.prix, unite: p.unite || 'forfait', description: p.description || '' }); setShowModal(true); };
 
   useEffect(() => {
@@ -83,7 +88,7 @@ export default function ProductsPage() {
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-card">
         <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="font-extrabold text-sm text-foreground">Produits & Services ({filtered.length})</h3>
+            <h3 className="font-extrabold text-sm text-foreground">{catalogueLabel(act)} ({filtered.length})</h3>
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Nouveau</button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
@@ -92,7 +97,7 @@ export default function ProductsPage() {
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">＋ Nouveau</button>
           </div>
         </div>
-        <div className="px-4 py-2 border-b border-border">
+        {showTypeTabs && <div className="px-4 py-2 border-b border-border">
           <div className="flex gap-2">
             {(['all', 'Service', 'Produit'] as const).map(t => (
               <button key={t} onClick={() => { setTypeFilter(t); pagination.resetPage(); }}
@@ -101,7 +106,7 @@ export default function ProductsPage() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
         <div className="xl:hidden">
           {produits.isLoading ? <TableSkeleton rows={5} cols={3} /> : (
             pagination.items.length ? pagination.items.map(p => (
@@ -173,14 +178,14 @@ export default function ProductsPage() {
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Nom *</label>
               <input className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} />
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="flex flex-col gap-1.5">
+            <div className={`grid ${act === 'mixte' || form.type !== typeParDefaut(act) ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
+              {(act === 'mixte' || form.type !== typeParDefaut(act)) && <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Type</label>
                 <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
                   <option>Service</option>
                   <option>Produit</option>
                 </select>
-              </div>
+              </div>}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Prix</label>
                 <input type="number" min={0} inputMode="decimal" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.prix} onChange={e => setForm({ ...form, prix: Number(e.target.value) })} />

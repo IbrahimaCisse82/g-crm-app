@@ -16,6 +16,8 @@ import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import PhoneInput from '@/components/ux/PhoneInput';
 import { phoneError, defaultCountry } from '@/lib/phone';
 import FiscalChoices from '@/components/FiscalChoices';
+import ActiviteChoice from '@/components/ActiviteChoice';
+import { activiteOf, type Activite } from '@/lib/activite';
 import { COUNTRIES, resolveCountry, penalitesPourPays, type CountryCode } from '@/lib/fiscal';
 
 export default function CompanyPage() {
@@ -38,6 +40,7 @@ export default function CompanyPage() {
     tva: c?.tva ?? 18,
     assujetti_tva: c?.assujetti_tva !== false && c?.regime_fiscal !== 'Exonéré',
     brs_active: c?.brs_active !== false,
+    activite: activiteOf(c) as Activite,
     devise: c?.devise || 'FCFA',
     logo_url: c?.logo_url || '',
     regime_fiscal: c?.regime_fiscal && c.regime_fiscal !== 'Exonéré' ? c.regime_fiscal : 'Réel',
@@ -236,6 +239,10 @@ export default function CompanyPage() {
               >
                 {Object.values(COUNTRIES).map(c => <option key={c.code} value={c.code}>{c.nom}</option>)}
               </select>
+            </div>
+            <div>
+              <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Que vendez-vous ?</span>
+              <ActiviteChoice value={form.activite} onChange={a => setForm(f => ({ ...f, activite: a }))} />
             </div>
             <div className="rounded-xl border border-border p-3.5">
               <FiscalChoices tva={form.assujetti_tva} brs={form.brs_active} taux={form.tva}

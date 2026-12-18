@@ -12,6 +12,8 @@ import ModulesPicker from '@/components/ModulesPicker';
 import PhoneInput from '@/components/ux/PhoneInput';
 import { defaultCountry } from '@/lib/phone';
 import FiscalChoices from '@/components/FiscalChoices';
+import ActiviteChoice from '@/components/ActiviteChoice';
+import { modulesPourActivite, type Activite } from '@/lib/activite';
 import { ACTIVABLE, type ModuleId } from '@/lib/modules';
 
 const STEPS = ['Bienvenue', 'Entreprise', 'Fiscalité', 'Modules', 'C\'est parti'];
@@ -22,6 +24,7 @@ export default function OnboardingWizard() {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [modules, setModules] = useState<Set<ModuleId>>(new Set(ACTIVABLE));
+  const [activite, setActivite] = useState<Activite>('mixte');
   const [form, setForm] = useState({
     nom: '',
     telephone: '',
@@ -83,6 +86,7 @@ export default function OnboardingWizard() {
           conditions_paiement_defaut: form.conditions_paiement_defaut || null,
           penalites_retard_defaut: form.penalites_retard_defaut || null,
           modules: [...modules],
+          activite,
         });
       }
       await profile.update({ onboarding_completed: true });
@@ -181,6 +185,11 @@ export default function OnboardingWizard() {
         {step === 3 && (
           <div className="space-y-3">
             <div>
+              <h2 className="text-base font-black text-foreground">Que vendez-vous ?</h2>
+              <p className="text-xs text-muted-foreground mt-1 mb-2">Le catalogue, les factures et les modules proposés s'adaptent à votre choix.</p>
+              <ActiviteChoice value={activite} onChange={a => { setActivite(a); setModules(m => modulesPourActivite(a, m as Set<string>) as Set<ModuleId>); }} />
+            </div>
+            <div className="pt-1">
               <h2 className="text-base font-black text-foreground">Quels modules voulez-vous utiliser ?</h2>
               <p className="text-xs text-muted-foreground mt-1">Le menu n'affichera que les modules choisis. Vous pourrez en ajouter ou en retirer à tout moment dans « Entreprise & modules ».</p>
             </div>

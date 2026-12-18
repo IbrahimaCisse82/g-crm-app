@@ -18,6 +18,7 @@ import { formatDate } from '@/lib/formatDate';
 import { PAYMENT_MODES } from '@/types';
 import { fiscalOptions } from '@/lib/fiscalOptions';
 import { DocNumber } from '@/components/DocumentViewer';
+import { ArticlePicker } from '@/components/ux/ArticlePicker';
 import type { FactureAchat } from '@/types/modules';
 
 type Line = { nom: string; quantite: number; prix_unitaire: number; tva_pct: number };
@@ -181,10 +182,9 @@ export default function AchatsPage() {
             </div>
             <div className="flex items-center justify-between"><span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Articles achetés</span>
               <button className="text-xs font-bold text-primary" onClick={() => setLines(ls => [...ls, newLine()])}>＋ Ajouter</button></div>
-            <datalist id="achat-produits">{produits.data.map(p => <option key={p.id} value={p.nom} />)}</datalist>
             {lines.map((l, i) => (
               <div key={i} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_70px_110px_90px_auto] gap-2 items-end border border-border rounded-lg p-2">
-                <Field label="Désignation" className="col-span-2 sm:col-span-1"><input list="achat-produits" className={inputCls} value={l.nom} onChange={e => pickProduct(i, e.target.value)} /></Field>
+                <Field label="Désignation" className="col-span-2 sm:col-span-1"><ArticlePicker value={l.nom} onChange={v => pickProduct(i, v)} onPick={p => pickProduct(i, p.nom)} items={produits.data as never} fmt={fmt} placeholder="Article acheté : tapez pour chercher…" /></Field>
                 <Field label="Qté"><input type="number" min={0} step="any" inputMode="decimal" className={inputCls} value={l.quantite} onChange={e => setLine(i, { quantite: Number(e.target.value) })} /></Field>
                 <Field label="Prix HT"><input type="number" min={0} inputMode="numeric" className={inputCls} value={l.prix_unitaire} onChange={e => setLine(i, { prix_unitaire: Number(e.target.value) })} /></Field>
                 <Field label="TVA"><select className={inputCls} value={l.tva_pct} onChange={e => setLine(i, { tva_pct: Number(e.target.value) })}><option value={18}>18%</option><option value={10}>10%</option><option value={0}>0%</option></select></Field>

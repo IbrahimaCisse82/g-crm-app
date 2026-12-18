@@ -333,6 +333,7 @@ export type Database = {
         Row: {
           modules: string[] | null
           signature_path: string | null
+          activite: string | null
           adresse: string | null
           assujetti_tva: boolean
           brs_active: boolean
@@ -358,6 +359,7 @@ export type Database = {
         Insert: {
           modules?: string[] | null
           signature_path?: string | null
+          activite?: string | null
           adresse?: string | null
           assujetti_tva?: boolean
           brs_active?: boolean
@@ -382,6 +384,7 @@ export type Database = {
         Update: {
           modules?: string[] | null
           signature_path?: string | null
+          activite?: string | null
           adresse?: string | null
           assujetti_tva?: boolean
           brs_active?: boolean

@@ -26,6 +26,8 @@ import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
 import { errorMessage } from '@/lib/errors';
 import { DocNumber, DocumentViewer } from '@/components/DocumentViewer';
+import { ArticlePicker } from '@/components/ux/ArticlePicker';
+import { activiteOf } from '@/lib/activite';
 import { fiscalOptions, lignesFiscales } from '@/lib/fiscalOptions';
 
 export default function QuotesPage() {
@@ -294,11 +296,9 @@ export default function QuotesPage() {
               </div>
               {articles.map((a, i) => (
                 <div key={i} className="rounded-xl border border-border p-2.5 mb-2 space-y-2">
-                  <select aria-label="Choisir un produit" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-2.5 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={produits.data.find(p => p.nom === a.nom)?.id ?? ''} onChange={e => selectProduct(i, e.target.value)}>
-                    <option value="">Choisir produit...</option>
-                    {produits.data.map(p => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prix)})</option>)}
-                  </select>
-                  <input aria-label="Désignation" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
+                  <ArticlePicker value={a.nom} onChange={v => updateArticle(i, 'nom', v)} onPick={p => selectProduct(i, p.id)}
+                    items={produits.data as never} fmt={fmt}
+                    placeholder={activiteOf(entreprise.data) === 'produits' ? 'Produit : tapez pour chercher…' : activiteOf(entreprise.data) === 'services' ? 'Prestation : tapez pour chercher…' : 'Produit ou prestation : tapez pour chercher…'} />
                   <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2">
                     <label className="flex flex-col gap-1"><span className="text-[11px] text-muted-foreground">Qté</span>
                       <input aria-label="Qté" type="number" min="1" inputMode="decimal" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-2.5 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={a.quantite} onChange={e => updateArticle(i, 'quantite', Number(e.target.value))} />

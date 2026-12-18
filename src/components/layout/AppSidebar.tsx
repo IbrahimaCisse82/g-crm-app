@@ -4,6 +4,7 @@ import { DarkModeToggle } from '@/components/DarkModeToggle';
 import { Section, sectionPaths } from '@/types';
 import { useIsAdmin } from '@/hooks/useAdmin';
 import { fiscalOptions } from '@/lib/fiscalOptions';
+import { activiteOf, catalogueLabel } from '@/lib/activite';
 import { activeModules, type ModuleId } from '@/lib/modules';
 
 type NavItem = { section: Section; icon: string; label: string; module?: ModuleId };
@@ -90,7 +91,7 @@ export default function AppSidebar() {
                 >
                   <div className={`absolute left-0 top-1/2 w-[3px] rounded-r-[3px] bg-primary -translate-y-1/2 transition-all ${currentSection === item.section ? 'h-[22px]' : 'h-0 group-hover:h-4'}`} />
                   <span className="w-8 h-8 flex items-center justify-center rounded-[7px] text-[15px] shrink-0 transition-transform group-hover:scale-110">{item.icon}</span>
-                  <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.section === 'rapports' && !fiscalOptions(entreprise.data).tva ? 'Rapports' : item.label}</span>
+                  <span className="flex-1 text-left text-[15px] lg:text-[13px]">{item.section === 'rapports' && !fiscalOptions(entreprise.data).tva ? 'Rapports' : item.section === 'produits' ? catalogueLabel(activiteOf(entreprise.data)) : item.label}</span>
                   {item.section === 'clients' && clients.data.length > 0 && (
                     <span className="min-w-[18px] h-[18px] bg-primary text-primary-foreground text-[10px] font-bold rounded-full px-1.5 inline-flex items-center justify-center">{clients.data.length}</span>
                   )}
