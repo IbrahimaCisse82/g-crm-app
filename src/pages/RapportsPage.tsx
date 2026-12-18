@@ -163,7 +163,7 @@ export default function RapportsPage() {
           <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-2 text-[11px] text-muted-foreground"><span /><span>à encaisser</span><span>à payer</span></div>
         </Panel>
 
-        <Panel title="Chiffre d'affaires HT par client">
+        <Panel title={fo.tva ? "Chiffre d'affaires HT par client" : "Chiffre d'affaires par client"}>
           {top(r.parClient, v => v).map(([id, v]) => <Line key={id} l={cliName(id)} v={fmt(v)} />)}
           {!r.parClient.size && <div className="px-4 py-6 text-sm text-muted-foreground text-center">Aucune vente sur la période</div>}
         </Panel>

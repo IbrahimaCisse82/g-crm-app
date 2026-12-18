@@ -620,7 +620,7 @@ export default function InvoicesPage() {
             </div>
 
             {showPreview && (
-              <div className="lg:w-[46%] lg:shrink-0">
+              <div className="min-w-0 w-full lg:w-[46%] lg:shrink-0">
                 <div className="lg:sticky lg:top-0">
                   <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Aperçu PDF (temps réel)</div>
                   <PdfPreview data={livePdfData} />
