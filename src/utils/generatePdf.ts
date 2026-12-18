@@ -172,13 +172,13 @@ export function generatePdfHtml(data: PdfData): string {
   .legal strong { color: #431407; }
   .notes { margin-top: 14px; padding: 10px 12px; background: #f8f9fa; border-radius: 6px; font-size: 11px; color: #555; line-height: 1.5; }
   .notes strong { color: #333; }
-  /* Zone de signature en bas de page, juste au-dessus du pied de page */
-  .signature { margin-top: auto; padding-top: 28px; display: flex; justify-content: flex-end; }
+  /* Zone de signature juste sous le contenu (totaux et mentions), à droite ; le pied de page reste en bas */
+  .signature { margin-top: 28px; display: flex; justify-content: flex-end; break-inside: avoid; page-break-inside: avoid; }
   .signature-box { width: 240px; text-align: center; font-size: 10px; color: #777; }
   .signature-img { display: block; height: 80px; max-width: 220px; margin: 0 auto 4px; object-fit: contain; }
   .signature-space { height: 80px; }
   .signature-line { border-top: 1px solid #999; padding-top: 6px; }
-  .signature + .footer { margin-top: 90px; } /* la signature reste en bas, environ 2,5 cm au-dessus du pied de page */
+  .signature + .footer { margin-top: auto; padding-top: 10px; }
   .footer { margin-top: auto; text-align: center; color: #888; font-size: 9px; border-top: 1px solid #ddd; padding-top: 10px; line-height: 1.6; }
   .content { flex: 0 0 auto; }
   @media print {
