@@ -36,3 +36,12 @@ describe('téléphones internationaux', () => {
     expect(parsePhone('+225 07 08 09 10 11').iso).toBe('CI');
   });
 });
+
+import { stockShortage as sS } from '@/lib/validation';
+describe('message de stock insuffisant', () => {
+  it('quantités en français, demandé et disponible', () => {
+    const msg = sS([{ nom: 'Riz', quantite: 25 }], [{ nom: 'Riz', suivi_stock: true, stock_qte: 17.5, unite: 'sac' }] as never, []);
+    expect(msg).toContain('25 demandé(s)');
+    expect(msg).toContain('17,5 sac disponible(s)');
+  });
+});

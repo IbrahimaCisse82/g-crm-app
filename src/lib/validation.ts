@@ -158,7 +158,10 @@ export function stockShortage(
     if (!p.suivi_stock) continue;
     const q = need.get(norm(p.nom)) || 0;
     const dispo = Number(p.stock_qte || 0);
-    if (q > dispo) return `Stock insuffisant pour « ${p.nom} » : ${dispo} ${p.unite || ''} disponible(s)`.replace(/\s+\)/, ')').trim();
+    if (q > dispo) {
+      const n = (x: number) => x.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+      return `Stock insuffisant pour « ${p.nom} » : ${n(q)} demandé(s), ${n(dispo)} ${p.unite || ''} disponible(s)`.replace(/\s+disponible/, ' disponible').trim();
+    }
   }
   return null;
 }

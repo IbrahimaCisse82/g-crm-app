@@ -168,7 +168,7 @@ export default function InvoicesPage() {
     // Stock : on ne facture pas plus que la quantité disponible des articles suivis
     {
       const stockErr = stockShortage(validArticles, produits.data as never, editId ? (factures.data.find(f => f.id === editId)?.articles as never) : []);
-      if (stockErr) { fieldError('Qté', stockErr); return; }
+      if (stockErr) { fieldError('Désignation', stockErr); return; }
     }
     // Calcul unique (TVA par ligne, BRS, net à payer)
     const { totalHT: ht, totalTVA: tvaMontant, totalTTC: ttc, montantRetenue: retenue, netAPayer: net } =

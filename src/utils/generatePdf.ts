@@ -116,7 +116,8 @@ export function generatePdfHtml(data: PdfData): string {
   const netAPayer = data.net_a_payer ?? (data.montant_ttc - retenueAmount);
   const country = resolveCountry(data.entreprise);
   const idLabel = country.idFiscal;
-  const penalites = penalitesPourPays(data.penalites_retard, country);
+  // Le texte par défaut commence déjà par « Pénalités de retard : » : on ne répète pas l'intitulé
+  const penalites = penalitesPourPays(data.penalites_retard, country)?.replace(/^\s*pénalités de retard\s*:\s*/i, '');
   const montantFinal = retenuePct > 0 ? netAPayer : data.montant_ttc;
   const arreteLabel = { facture: 'Arrêtée la présente facture', devis: 'Arrêté le présent devis', recu: 'Arrêté le présent reçu', avoir: 'Arrêté le présent avoir' }[data.type];
 
