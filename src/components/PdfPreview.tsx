@@ -151,7 +151,7 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
   );
 
   return (
-    <div ref={wrapRef} className={className}>
+    <div ref={wrapRef} className={`min-w-0 w-full ${className ?? ''}`}>
       {toolbar()}
       <div className="max-h-[70vh] overflow-auto">
         <PdfFrame html={html} scale={scale} />
