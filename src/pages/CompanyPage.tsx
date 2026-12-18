@@ -22,53 +22,46 @@ export default function CompanyPage() {
   const { entreprise } = useApp();
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
-  const [prevId, setPrevId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const co = entreprise.data;
-  const [form, setForm] = useState({
-    nom: co?.nom || '',
-    adresse: co?.adresse || '',
-    telephone: co?.telephone || '',
-    email: co?.email || '',
-    ninea: co?.ninea || '',
-    rccm: co?.rccm || '',
-    slogan: co?.slogan || '',
-    tva: co?.tva ?? 18,
-    assujetti_tva: co?.assujetti_tva !== false && co?.regime_fiscal !== 'Exonéré',
-    brs_active: co?.brs_active !== false,
-    devise: co?.devise || 'FCFA',
-    logo_url: co?.logo_url || '',
-    regime_fiscal: co?.regime_fiscal && co.regime_fiscal !== 'Exonéré' ? co.regime_fiscal : 'Réel',
-    conditions_paiement_defaut: co?.conditions_paiement_defaut || '',
-    penalites_retard_defaut: co?.penalites_retard_defaut || '',
-    pays: resolveCountry(co).code as string,
+  // Valeurs du formulaire tirées de la fiche enregistrée
+  const fromCo = (c: typeof co) => ({
+    nom: c?.nom || '',
+    adresse: c?.adresse || '',
+    telephone: c?.telephone || '',
+    email: c?.email || '',
+    ninea: c?.ninea || '',
+    rccm: c?.rccm || '',
+    slogan: c?.slogan || '',
+    tva: c?.tva ?? 18,
+    assujetti_tva: c?.assujetti_tva !== false && c?.regime_fiscal !== 'Exonéré',
+    brs_active: c?.brs_active !== false,
+    devise: c?.devise || 'FCFA',
+    logo_url: c?.logo_url || '',
+    regime_fiscal: c?.regime_fiscal && c.regime_fiscal !== 'Exonéré' ? c.regime_fiscal : 'Réel',
+    conditions_paiement_defaut: c?.conditions_paiement_defaut || '',
+    penalites_retard_defaut: c?.penalites_retard_defaut || '',
+    pays: resolveCountry(c).code as string,
   });
+  type CompanyForm = ReturnType<typeof fromCo>;
+  const [form, setForm] = useState<CompanyForm>(() => fromCo(co));
+  // Dernières valeurs connues de la base : sert à ne réécrire que ce que l'utilisateur a modifié
+  const [base, setBase] = useState<CompanyForm>(() => fromCo(co));
 
+  // La fiche a changé ailleurs (autre appareil, logo, signature…) : on reprend les nouvelles valeurs
+  // pour chaque champ que l'utilisateur n'a pas touché ici, sans écraser sa saisie en cours.
   useEffect(() => {
-    if (co && co.id !== prevId) {
-      setPrevId(co.id);
-      setForm({
-        nom: co.nom || '',
-        adresse: co.adresse || '',
-        telephone: co.telephone || '',
-        email: co.email || '',
-        ninea: co.ninea || '',
-        rccm: co.rccm || '',
-        slogan: co.slogan || '',
-        tva: co.tva ?? 18,
-        assujetti_tva: co.assujetti_tva !== false && co.regime_fiscal !== 'Exonéré',
-        brs_active: co.brs_active !== false,
-        devise: co.devise || 'FCFA',
-        logo_url: co.logo_url || '',
-        regime_fiscal: co.regime_fiscal && co.regime_fiscal !== 'Exonéré' ? co.regime_fiscal : 'Réel',
-        conditions_paiement_defaut: co.conditions_paiement_defaut || '',
-        penalites_retard_defaut: co.penalites_retard_defaut || '',
-        pays: resolveCountry(co).code,
-      });
-    }
-  }, [co, prevId]);
+    if (!co) return;
+    const fresh = fromCo(co);
+    setForm(f => {
+      const next = { ...f };
+      (Object.keys(fresh) as (keyof CompanyForm)[]).forEach(k => { if (f[k] === base[k]) (next as Record<string, unknown>)[k] = fresh[k]; });
+      return next;
+    });
+    setBase(fresh);
+  }, [co]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const idLabel = (COUNTRIES[form.pays as CountryCode] ?? COUNTRIES.SN).idFiscal;
 
@@ -133,7 +126,15 @@ export default function CompanyPage() {
       const hasPaysColumn = !!co && 'pays' in co;
       // Pénalités sénégalaises (COCC) remplacées si l'entreprise est d'un autre pays
       const penalites = penalitesPourPays(rest.penalites_retard_defaut, COUNTRIES[pays as CountryCode] ?? COUNTRIES.SN);
-      await entreprise.upsert({ ...rest, penalites_retard_defaut: penalites, ...(hasPaysColumn ? { pays } : {}) });
+      const all: Record<string, unknown> = { ...rest, penalites_retard_defaut: penalites, ...(hasPaysColumn ? { pays } : {}) };
+      // Fiche existante : on n'écrit que les champs modifiés ici (une page restée ouverte n'écrase plus
+      // un réglage changé entre-temps, ni le logo ou la signature)
+      const changed = co
+        ? Object.fromEntries(Object.entries(all).filter(([k, v]) => k === 'penalites_retard_defaut'
+            ? v !== co.penalites_retard_defaut && (form.penalites_retard_defaut !== base.penalites_retard_defaut || form.pays !== base.pays)
+            : v !== (base as Record<string, unknown>)[k]))
+        : all;
+      if (Object.keys(changed).length) await entreprise.upsert(changed as never);
       toast.success('Sauvegardé !');
     } catch (e: unknown) {
       toast.error(errorMessage(e, 'Erreur'));
