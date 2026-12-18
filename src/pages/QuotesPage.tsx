@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useProGate } from '@/hooks/useProGate';
 import { errorMessage } from '@/lib/errors';
+import { DocNumber, DocumentViewer } from '@/components/DocumentViewer';
 import { fiscalOptions, lignesFiscales } from '@/lib/fiscalOptions';
 
 export default function QuotesPage() {
@@ -107,6 +108,8 @@ export default function QuotesPage() {
     if (p) setArticles(prev => prev.map((a, idx) => idx === i ? { ...a, nom: p.nom, prix_unitaire: p.prix } : a));
   };
 
+  const [viewId, setViewId] = useState<string | null>(null);
+  const viewed = devis.data.find(d => d.id === viewId) || null;
   const devisPdf = (d: typeof devis.data[0]): PdfData => ({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: tva, notes: d.notes, entreprise: entreprise.data });
   const actionsFor = (d: typeof devis.data[0]): RowAction[] => [
     { label: 'Accepter', icon: Check, primary: true, onClick: () => updateStatus(d.id, 'Accepté'), hidden: d.statut !== 'En attente' },
@@ -198,7 +201,7 @@ export default function QuotesPage() {
             pagination.items.length ? pagination.items.map(d => (
               <div key={d.id} className="px-4 py-3 border-b border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="font-bold text-xs text-foreground">{d.numero}</div>
+                  <DocNumber numero={d.numero} onOpen={() => setViewId(d.id)} className="text-sm" />
                   <StatusBadge status={d.statut} />
                 </div>
                 <div className="flex items-center justify-between">
@@ -234,7 +237,7 @@ export default function QuotesPage() {
               <tbody>
                 {pagination.items.length ? pagination.items.map(d => (
                   <tr key={d.id} className="hover:bg-background transition-colors">
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{d.numero}</td>
+                    <td className="px-3.5 py-3 text-sm border-b border-border"><DocNumber numero={d.numero} onOpen={() => setViewId(d.id)} /></td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(d.client_id)}>{cliName(d.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(d.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(d.date_devis)}</td>
@@ -325,6 +328,7 @@ export default function QuotesPage() {
       </Dialog>
       {proGate}
 
+      <DocumentViewer data={viewed ? devisPdf(viewed) : null} onClose={() => setViewId(null)} />
     </div>
   );
 }

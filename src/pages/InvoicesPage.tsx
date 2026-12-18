@@ -32,6 +32,8 @@ import { useProGate } from '@/hooks/useProGate';
 import { errorMessage } from '@/lib/errors';
 import { useSignature } from '@/hooks/useSignature';
 import { fiscalOptions, lignesFiscales } from '@/lib/fiscalOptions';
+import { DocNumber, DocumentViewer } from '@/components/DocumentViewer';
+import { useSearchParams } from 'react-router-dom';
 import { montantDu, penalitesPourPays, resolveCountry } from '@/lib/fiscal';
 
 const defaultForm = {
@@ -243,6 +245,15 @@ export default function InvoicesPage() {
     };
   };
 
+  // Consultation d'une facture par simple clic sur son numéro (ou lien ?voir=<id>, ex. depuis le tableau de bord)
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const v = params.get('voir');
+    if (v && factures.data.some(f => f.id === v)) { setViewId(v); params.delete('voir'); setParams(params, { replace: true }); }
+  }, [params, factures.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viewed = factures.data.find(f => f.id === viewId) || null;
+
   // Données PDF en direct depuis le formulaire (prévisualisation temps réel)
   const livePdfData: PdfData = (() => {
     const c = clients.data.find(x => x.id === form.client_id);
@@ -362,7 +373,7 @@ export default function InvoicesPage() {
             pagination.items.length ? pagination.items.map(f => (
               <div key={f.id} className="px-4 py-3 border-b border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="font-bold text-sm text-foreground">{f.numero}</div>
+                  <DocNumber numero={f.numero} onOpen={() => setViewId(f.id)} className="text-sm" />
                   <StatusBadge status={f.statut} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -403,7 +414,7 @@ export default function InvoicesPage() {
               <tbody>
                 {pagination.items.length ? pagination.items.map(f => (
                   <tr key={f.id} className="hover:bg-background transition-colors">
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{f.numero}</td>
+                    <td className="px-3.5 py-3 text-sm border-b border-border"><DocNumber numero={f.numero} onOpen={() => setViewId(f.id)} /></td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(f.client_id)}>{cliName(f.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(f.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border hidden 2xl:table-cell">{fmt(f.montant_regle)}</td>
@@ -646,6 +657,7 @@ export default function InvoicesPage() {
       </Dialog>
       {proGate}
 
+      <DocumentViewer data={viewed ? pdfDataFor(viewed) : null} onClose={() => setViewId(null)} />
     </div>
   );
 }

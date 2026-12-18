@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/formatDate';
 import { PAYMENT_MODES } from '@/types';
 import { fiscalOptions } from '@/lib/fiscalOptions';
+import { DocNumber } from '@/components/DocumentViewer';
 import type { FactureAchat } from '@/types/modules';
 
 type Line = { nom: string; quantite: number; prix_unitaire: number; tva_pct: number };
@@ -38,6 +39,7 @@ export default function AchatsPage() {
   const [pay, setPay] = useState({ montant: '', mode: 'Espèce', date: todayISO() });
 
   const fName = (id: string) => fournisseurs.data.find(f => f.id === id)?.nom || '—';
+  const [viewA, setViewA] = useState<FactureAchat | null>(null);
   const reste = (a: FactureAchat) => Math.max(0, a.montant_ttc - (a.montant_regle || 0));
   const totals = useMemo(() => computeDocumentTotals(lines.filter(l => l.nom.trim()), 18), [lines]);
   const today = todayISO();
@@ -143,7 +145,7 @@ export default function AchatsPage() {
         {list.length ? list.map(a => (
           <div key={a.id} className="px-4 py-3 border-b border-border flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
             <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-              <div className="flex items-center gap-2 flex-wrap"><span className="font-bold text-sm text-foreground">{a.numero}</span>{statusBadge(a)}</div>
+              <div className="flex items-center gap-2 flex-wrap"><DocNumber numero={a.numero} onOpen={() => setViewA(a)} className="text-sm" />{statusBadge(a)}</div>
               <div className="text-[11px] text-muted-foreground sm:truncate">{fName(a.fournisseur_id)} · {formatDate(a.date_facture)}{a.numero_fournisseur ? ` · réf. ${a.numero_fournisseur}` : ''}{a.date_echeance ? ` · échéance ${formatDate(a.date_echeance)}` : ''}</div>
             </div>
             <div className="flex-1 sm:flex-none sm:text-right shrink-0">
@@ -223,6 +225,48 @@ export default function AchatsPage() {
           <DialogFooter>
             <button className={btnGhost} onClick={() => setPayT(null)}>Annuler</button>
             <button className={btnPrimary} onClick={submitPay}><Wallet className="h-3.5 w-3.5" /> Valider le paiement</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Fiche d'une facture d'achat (clic sur son numéro) */}
+      <Dialog open={!!viewA} onOpenChange={o => { if (!o) setViewA(null); }}>
+        <DialogContent className="sm:max-w-[560px] max-h-[94dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Facture d'achat {viewA?.numero}</DialogTitle></DialogHeader>
+          {viewA && (() => {
+            const tvaOn = fiscalOptions(entreprise.data).tva || viewA.montant_tva > 0;
+            return (
+              <div className="space-y-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-foreground">{fName(viewA.fournisseur_id)}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {formatDate(viewA.date_facture)}{viewA.numero_fournisseur ? ` · réf. ${viewA.numero_fournisseur}` : ''}{viewA.date_echeance ? ` · échéance ${formatDate(viewA.date_echeance)}` : ''}
+                    </div>
+                  </div>
+                  {statusBadge(viewA)}
+                </div>
+                <div className="rounded-lg border border-border divide-y divide-border">
+                  {(viewA.articles || []).map((l, i) => (
+                    <div key={i} className="flex justify-between gap-3 px-3 py-2">
+                      <span className="min-w-0">{l.nom}<span className="block text-[11px] text-muted-foreground">{Number(l.quantite).toLocaleString('fr-FR')} × {fmt(l.prix_unitaire)}{tvaOn ? ` · TVA ${l.tva_pct ?? 0} %` : ''}</span></span>
+                      <span className="shrink-0 font-semibold tabular-nums">{fmt(Number(l.quantite) * Number(l.prix_unitaire))}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-lg bg-background border border-border p-3 space-y-1 tabular-nums">
+                  {tvaOn && <div className="flex justify-between"><span>Total HT</span><b>{fmt(viewA.montant_ht)}</b></div>}
+                  {tvaOn && <div className="flex justify-between"><span>TVA</span><b>{fmt(viewA.montant_tva)}</b></div>}
+                  <div className="flex justify-between font-black border-t border-border pt-1"><span>{tvaOn ? 'Total TTC' : 'Total'}</span><span>{fmt(viewA.montant_ttc)}</span></div>
+                  <div className="flex justify-between text-success"><span>Déjà payé</span><b>{fmt(viewA.montant_regle || 0)}</b></div>
+                  <div className="flex justify-between text-destructive"><span>Reste à payer</span><b>{fmt(reste(viewA))}</b></div>
+                </div>
+                {viewA.notes && <p className="text-xs text-muted-foreground"><b>Notes :</b> {viewA.notes}</p>}
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <button onClick={() => setViewA(null)} className={btnGhost}>Fermer</button>
+            {viewA && reste(viewA) > 0 && <button onClick={() => { const a = viewA; setViewA(null); openPay(a); }} className={btnPrimary}><Wallet className="h-3.5 w-3.5" /> Payer</button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

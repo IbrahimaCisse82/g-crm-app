@@ -239,9 +239,9 @@ export default function Dashboard() {
           </div>
           <div className="2xl:hidden">
             {recentFacs.length ? recentFacs.map(f => (
-              <div key={f.id} className="px-4 py-3 border-b border-border flex items-center justify-between" onClick={() => navigate('/factures')}>
+              <div key={f.id} className="px-4 py-3 border-b border-border flex items-center justify-between" onClick={() => navigate(`/factures?voir=${f.id}`)}>
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold text-xs text-foreground truncate">{f.numero}</div>
+                  <div className="font-bold text-xs text-primary truncate">{f.numero}</div>
                   <div className="text-[10.5px] text-muted-foreground truncate">{cliName(f.client_id)} · {formatDate(f.date_facture)}</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-2">
@@ -264,8 +264,8 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {recentFacs.length ? recentFacs.map(f => (
-                  <tr key={f.id} className="hover:bg-background transition-colors cursor-pointer" onClick={() => navigate('/factures')}>
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{f.numero}</td>
+                  <tr key={f.id} className="hover:bg-background transition-colors cursor-pointer" onClick={() => navigate(`/factures?voir=${f.id}`)}>
+                    <td className="px-3.5 py-3 text-sm font-bold text-primary border-b border-border">{f.numero}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(f.client_id)}>{cliName(f.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{fmt(f.montant_ttc)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(f.date_facture)}</td>

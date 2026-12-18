@@ -21,6 +21,8 @@ import { useProGate } from '@/hooks/useProGate';
 import { formatDate } from '@/lib/formatDate';
 import { PAYMENT_MODES } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { DocNumber, DocumentViewer } from '@/components/DocumentViewer';
+import type { PdfData } from '@/utils/generatePdf';
 import { errorMessage } from '@/lib/errors';
 
 const defaultForm = {
@@ -129,7 +131,10 @@ export default function RecusPage() {
 
   const factureRef = (id: string | null) => factures.data.find(f => f.id === id)?.numero || null;
 
-  const generateRecuPdf = (r: typeof recus.data[0]) => downloadPdf({
+  const [viewId, setViewId] = useState<string | null>(null);
+  const viewed = recus.data.find(r => r.id === viewId) || null;
+  const generateRecuPdf = (r: typeof recus.data[0]) => downloadPdf(recuPdf(r));
+  const recuPdf = (r: typeof recus.data[0]): PdfData => ({
     type: 'recu',
     numero: r.numero,
     date: r.date_recu,
@@ -171,7 +176,7 @@ export default function RecusPage() {
             pagination.items.length ? pagination.items.map(r => (
               <div key={r.id} className="px-4 py-3 border-b border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="font-bold text-xs text-foreground">{r.numero}</div>
+                  <DocNumber numero={r.numero} onOpen={() => setViewId(r.id)} className="text-sm" />
                   <span className="font-bold text-sm text-success">{fmt(r.montant)}</span>
                 </div>
                 <div className="text-[10.5px] text-muted-foreground truncate">{cliName(r.client_id)} · {formatDate(r.date_recu)} · {r.mode_paiement}</div>
@@ -204,7 +209,7 @@ export default function RecusPage() {
               <tbody>
                 {pagination.items.length ? pagination.items.map(r => (
                   <tr key={r.id} className="hover:bg-background transition-colors">
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{r.numero}</td>
+                    <td className="px-3.5 py-3 text-sm border-b border-border"><DocNumber numero={r.numero} onOpen={() => setViewId(r.id)} /></td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(r.client_id)}>{cliName(r.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(r.date_recu)}</td>
                     <td className="px-3.5 py-3 text-sm font-bold text-success border-b border-border">{fmt(r.montant)}</td>
@@ -286,6 +291,7 @@ export default function RecusPage() {
       </Dialog>
       {proGate}
 
+      <DocumentViewer data={viewed ? recuPdf(viewed) : null} onClose={() => setViewId(null)} />
     </div>
   );
 }
