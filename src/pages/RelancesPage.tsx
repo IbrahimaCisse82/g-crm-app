@@ -10,6 +10,8 @@ import { todayISO } from '@/lib/validation';
 import { formatDate } from '@/lib/formatDate';
 import { errorMessage } from '@/lib/errors';
 import { e164Digits, defaultCountry } from '@/lib/phone';
+import { DocNumber } from '@/components/DocumentViewer';
+import { useNavigate } from 'react-router-dom';
 import type { Relance } from '@/types/modules';
 
 type Bucket = 'all' | 'bientot' | '1-30' | '31-60' | '61-90' | '90+';
@@ -17,6 +19,7 @@ const DAY = 86_400_000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / DAY);
 
 export default function RelancesPage() {
+  const navigate = useNavigate();
   const { factures, clients, fmt, entreprise } = useApp();
   const relances = useRelances();
   const [bucket, setBucket] = useState<Bucket>('all');
@@ -84,7 +87,7 @@ export default function RelancesPage() {
           <div key={r.f.id} className="px-4 py-3 border-b border-border flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-sm text-foreground">{r.f.numero}</span>
+                <DocNumber numero={r.f.numero} onOpen={() => navigate(`/factures?voir=${r.f.id}`)} className="text-sm" />
                 <Badge tone={tone(r.retard)}>{r.retard < 0 ? `échéance dans ${-r.retard} j` : r.retard === 0 ? "échéance aujourd'hui" : `${r.retard} j de retard`}</Badge>
               </div>
               <div className="text-[11px] text-muted-foreground truncate">

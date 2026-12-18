@@ -22,6 +22,8 @@ import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import type { Json } from '@/integrations/supabase/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { fiscalOptions } from '@/lib/fiscalOptions';
+import { DocNumber, DocumentViewer } from '@/components/DocumentViewer';
+import type { PdfData } from '@/utils/generatePdf';
 import { errorMessage } from '@/lib/errors';
 
 const defaultForm = {
@@ -138,7 +140,10 @@ export default function AvoirsPage() {
 
   const factureRef = (id: string | null) => factures.data.find(f => f.id === id)?.numero || null;
 
-  const generateAvoirPdf = (a: typeof avoirs.data[0]) => downloadPdf({
+  const [viewId, setViewId] = useState<string | null>(null);
+  const viewed = avoirs.data.find(a => a.id === viewId) || null;
+  const generateAvoirPdf = (a: typeof avoirs.data[0]) => downloadPdf(avoirPdf(a));
+  const avoirPdf = (a: typeof avoirs.data[0]): PdfData => ({
     type: 'avoir',
     numero: a.numero,
     date: a.date_avoir,
@@ -178,7 +183,7 @@ export default function AvoirsPage() {
             pagination.items.length ? pagination.items.map(a => (
               <div key={a.id} className="px-4 py-3 border-b border-border">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="font-bold text-xs text-foreground">{a.numero}</div>
+                  <DocNumber numero={a.numero} onOpen={() => setViewId(a.id)} className="text-sm" />
                   <span className="font-bold text-sm text-destructive">−{fmt(a.montant_ttc)}</span>
                 </div>
                 <div className="text-[10.5px] text-muted-foreground truncate">{cliName(a.client_id)} · {formatDate(a.date_avoir)} · Fact. {factureRef(a.facture_id) || '—'}</div>
@@ -211,7 +216,7 @@ export default function AvoirsPage() {
               <tbody>
                 {pagination.items.length ? pagination.items.map(a => (
                   <tr key={a.id} className="hover:bg-background transition-colors">
-                    <td className="px-3.5 py-3 text-sm font-bold text-foreground border-b border-border">{a.numero}</td>
+                    <td className="px-3.5 py-3 text-sm border-b border-border"><DocNumber numero={a.numero} onOpen={() => setViewId(a.id)} /></td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border cell-wrap" title={cliName(a.client_id)}>{cliName(a.client_id)}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{factureRef(a.facture_id) || '—'}</td>
                     <td className="px-3.5 py-3 text-sm text-foreground border-b border-border">{formatDate(a.date_avoir)}</td>
@@ -292,6 +297,7 @@ export default function AvoirsPage() {
       </Dialog>
       {proGate}
 
+      <DocumentViewer data={viewed ? avoirPdf(viewed) : null} onClose={() => setViewId(null)} />
     </div>
   );
 }
