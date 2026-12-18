@@ -27,3 +27,11 @@ describe('PDF d\'une entreprise non assujettie à la TVA', () => {
     expect(h).toContain('Total TVA');
   });
 });
+
+describe('PDF : pénalités de retard', () => {
+  it("l'intitulé n'est pas répété", () => {
+    const h = generatePdfHtml({ ...sans, penalites_retard: 'Pénalités de retard : 1,5 % par mois de retard' });
+    expect(h).not.toMatch(/Pénalités de retard :<\/strong> Pénalités de retard/);
+    expect(h).toContain('1,5 % par mois de retard');
+  });
+});
