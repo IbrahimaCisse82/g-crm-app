@@ -34,6 +34,8 @@ import { useSignature } from '@/hooks/useSignature';
 import { fiscalOptions, lignesFiscales } from '@/lib/fiscalOptions';
 import { DocNumber, DocumentViewer } from '@/components/DocumentViewer';
 import { useSearchParams } from 'react-router-dom';
+import { ArticlePicker } from '@/components/ux/ArticlePicker';
+import { activiteOf } from '@/lib/activite';
 import { montantDu, penalitesPourPays, resolveCountry } from '@/lib/fiscal';
 
 const defaultForm = {
@@ -535,11 +537,9 @@ export default function InvoicesPage() {
                 return (
                 <div key={i} className="mb-2 rounded-lg border border-border p-2.5 lg:border-0 lg:p-0 flex flex-col lg:flex-row gap-2 lg:items-end">
                   <div className="lg:flex-1 min-w-0">
-                    <select aria-label="Choisir un produit" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full mb-1" value={produits.data.find(p => p.nom === a.nom)?.id ?? ''} onChange={e => selectProduct(i, e.target.value)}>
-                      <option value="">Choisir produit...</option>
-                      {produits.data.map(p => <option key={p.id} value={p.id}>{p.nom} ({fmt(p.prix)})</option>)}
-                    </select>
-                    <input aria-label="Désignation" className="bg-background border-[1.5px] border-border rounded-lg py-2 px-2.5 text-xs text-foreground outline-none font-sans focus:border-primary w-full" placeholder="Désignation" value={a.nom} onChange={e => updateArticle(i, 'nom', e.target.value)} />
+                    <ArticlePicker value={a.nom} onChange={v => updateArticle(i, 'nom', v)} onPick={p => selectProduct(i, p.id)}
+                      items={produits.data as never} fmt={fmt}
+                      placeholder={activiteOf(entreprise.data) === 'produits' ? 'Produit : tapez pour chercher…' : activiteOf(entreprise.data) === 'services' ? 'Prestation : tapez pour chercher…' : 'Produit ou prestation : tapez pour chercher…'} />
                   </div>
                   <div className={`grid ${fo.tva ? 'grid-cols-[4.5rem_minmax(0,1fr)_6rem]' : 'grid-cols-[4.5rem_minmax(0,1fr)]'} lg:flex gap-2 items-end`}>
                     <label className="flex flex-col gap-1">

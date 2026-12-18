@@ -7,6 +7,7 @@ import AppSidebar from './AppSidebar';
 import NotificationBell from '@/components/NotificationBell';
 import { GlobalSearch } from '@/components/ux/GlobalSearch';
 import { fiscalOptions } from '@/lib/fiscalOptions';
+import { activiteOf, catalogueLabel } from '@/lib/activite';
 import { useOverdueNotifications } from '@/hooks/useOverdueNotifications';
 
 const sectionTitles: Record<string, string> = {
@@ -34,7 +35,8 @@ const sectionTitles: Record<string, string> = {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { currentSection, setSidebarOpen, factures, cliName, fmt, entreprise } = useApp();
   // Sans TVA : « Rapports » tout court
-  const titleOf = (s: string) => (s === 'rapports' && !fiscalOptions(entreprise.data).tva ? 'Rapports' : sectionTitles[s]);
+  const titleOf = (s: string) => (s === 'rapports' && !fiscalOptions(entreprise.data).tva ? 'Rapports'
+    : s === 'produits' ? catalogueLabel(activiteOf(entreprise.data)) : sectionTitles[s]);
   const depensesOn = activeModules((entreprise.data as { modules?: string[] | null } | undefined)?.modules).has('depenses');
   const navigate = useNavigate();
   // Browser push notifications for overdue invoices
