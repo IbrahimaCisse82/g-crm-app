@@ -50,6 +50,7 @@ export type Database = {
       }
       avoirs: {
         Row: {
+          avec_tva: boolean | null
           articles: NonNullable<Json>
           client_id: string | null
           created_at: string
@@ -68,6 +69,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avec_tva?: boolean | null
           articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
@@ -85,6 +87,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          avec_tva?: boolean | null
           articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
@@ -243,6 +246,7 @@ export type Database = {
       }
       devis: {
         Row: {
+          avec_tva: boolean | null
           articles: NonNullable<Json>
           client_id: string | null
           created_at: string
@@ -262,6 +266,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avec_tva?: boolean | null
           articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
@@ -280,6 +285,7 @@ export type Database = {
           validite_jours?: number
         }
         Update: {
+          avec_tva?: boolean | null
           articles?: NonNullable<Json>
           client_id?: string | null
           created_at?: string
@@ -410,6 +416,7 @@ export type Database = {
       }
       factures: {
         Row: {
+          avec_tva: boolean | null
           articles: NonNullable<Json>
           client_id: string | null
           compte_mm: string | null
@@ -438,6 +445,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avec_tva?: boolean | null
           articles?: NonNullable<Json>
           client_id?: string | null
           compte_mm?: string | null
@@ -465,6 +473,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          avec_tva?: boolean | null
           articles?: NonNullable<Json>
           client_id?: string | null
           compte_mm?: string | null

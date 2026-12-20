@@ -21,6 +21,8 @@ interface PdfClient {
 }
 
 interface PdfData {
+  /** Régime TVA figé sur le document à sa création (prioritaire sur le réglage actuel de l'entreprise) */
+  avec_tva?: boolean | null;
   type: 'facture' | 'devis' | 'recu' | 'avoir';
   numero: string;
   date: string;
@@ -96,7 +98,9 @@ export function generatePdfHtml(data: PdfData): string {
   const companyName = esc(data.entreprise?.nom) || 'Mon Entreprise';
   const defaultTva = data.tva_pct ?? 0;
   // Entreprise non assujettie : document sans aucune colonne ni ligne de TVA (sauf ancien document qui en comporte)
-  const sansTva = (data.entreprise?.assujetti_tva === false || data.entreprise?.regime_fiscal === 'Exonéré') && !(Number(data.montant_tva) > 0);
+  const sansTva = !(Number(data.montant_tva) > 0) && (typeof data.avec_tva === 'boolean'
+    ? !data.avec_tva
+    : (data.entreprise?.assujetti_tva === false || data.entreprise?.regime_fiscal === 'Exonéré'));
 
   // Récap TVA par taux (regroupe les lignes par taux)
   const tvaGroups = new Map<number, { base: number; tva: number }>();

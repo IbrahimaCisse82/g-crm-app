@@ -67,7 +67,11 @@ export default function QuotesPage() {
   const { sorted, toggleSort, sortIndicator } = useSortableTable(dateFiltered, 'date_devis');
   const pagination = usePagination(sorted);
 
-  const fo = fiscalOptions(entreprise.data);
+  const foEnt = fiscalOptions(entreprise.data);
+  const editedAvecTva = editId ? devis.data.find(d => d.id === editId)?.avec_tva : null;
+  const fo = typeof editedAvecTva === 'boolean' && editedAvecTva !== foEnt.tva
+    ? { ...foEnt, tva: editedAvecTva, taux: editedAvecTva ? Number(entreprise.data?.tva ?? 18) : 0 }
+    : foEnt;
   const tva = fo.taux;
   const { totalHT, totalTVA, totalTTC } = computeDocumentTotals(lignesFiscales(articles, fo), tva);
 
@@ -112,7 +116,7 @@ export default function QuotesPage() {
 
   const [viewId, setViewId] = useState<string | null>(null);
   const viewed = devis.data.find(d => d.id === viewId) || null;
-  const devisPdf = (d: typeof devis.data[0]): PdfData => ({ type: 'devis', numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: tva, notes: d.notes, entreprise: entreprise.data });
+  const devisPdf = (d: typeof devis.data[0]): PdfData => ({ type: 'devis', avec_tva: d.avec_tva, numero: d.numero, date: d.date_devis, validite_jours: d.validite_jours, client: cliName(d.client_id), articles: (d.articles as unknown as ArticleLine[]) || [], montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, tva_pct: tva, notes: d.notes, entreprise: entreprise.data });
   const actionsFor = (d: typeof devis.data[0]): RowAction[] => [
     { label: 'Accepter', icon: Check, primary: true, onClick: () => updateStatus(d.id, 'Accepté'), hidden: d.statut !== 'En attente' },
     { label: 'Convertir en facture', icon: ArrowRightLeft, primary: true, onClick: () => convertToInvoice(d), hidden: d.statut !== 'Accepté' },
@@ -159,7 +163,7 @@ export default function QuotesPage() {
     try {
       // Numéro attribué par la base à l'insertion (numérotation continue, sans trou)
         const numero = '';
-      await factures.add({ numero, client_id: d.client_id, articles: d.articles, montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, montant_regle: 0, mode_paiement: 'Espèce', date_facture: todayISO(), date_echeance: echeanceParDefaut(todayISO(), entreprise.data?.conditions_paiement_defaut), statut: 'En attente', notes: d.notes });
+      await factures.add({ numero, client_id: d.client_id, articles: d.articles, montant_ht: d.montant_ht, montant_tva: d.montant_tva, montant_ttc: d.montant_ttc, avec_tva: d.avec_tva, montant_regle: 0, mode_paiement: 'Espèce', date_facture: todayISO(), date_echeance: echeanceParDefaut(todayISO(), entreprise.data?.conditions_paiement_defaut), statut: 'En attente', notes: d.notes });
       await devis.update(d.id, { statut: 'Converti' });
       toast.success('Devis converti en facture !');
       navigate('/factures');

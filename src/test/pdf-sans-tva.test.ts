@@ -35,3 +35,20 @@ describe('PDF : pénalités de retard', () => {
     expect(h).toContain('1,5 % par mois de retard');
   });
 });
+
+describe('PDF : régime TVA figé sur le document', () => {
+  const doc0 = { ...sans, montant_tva: 0, articles: [{ nom: 'A', quantite: 1, prix_unitaire: 1000, tva_pct: 0 }] };
+  it('document émis avec TVA (ligne à 0 %), entreprise passée sans TVA depuis : pas de « TVA non applicable »', () => {
+    const h = generatePdfHtml({ ...doc0, avec_tva: true, entreprise: { nom: 'X', assujetti_tva: false } });
+    expect(h).not.toContain('TVA non applicable');
+    expect(h).toContain('Total TTC');
+  });
+  it('document émis sans TVA, entreprise redevenue assujettie : reste sans TVA', () => {
+    const h = generatePdfHtml({ ...doc0, avec_tva: false, entreprise: { nom: 'X', assujetti_tva: true } });
+    expect(h).toContain('TVA non applicable');
+    expect(h).not.toContain('Total TTC');
+  });
+  it('sans régime enregistré : réglage de l\'entreprise (comportement précédent)', () => {
+    expect(generatePdfHtml({ ...doc0, entreprise: { nom: 'X', assujetti_tva: false } })).toContain('TVA non applicable');
+  });
+});

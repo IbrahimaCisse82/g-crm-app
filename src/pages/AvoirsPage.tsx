@@ -145,6 +145,7 @@ export default function AvoirsPage() {
   const generateAvoirPdf = (a: typeof avoirs.data[0]) => downloadPdf(avoirPdf(a));
   const avoirPdf = (a: typeof avoirs.data[0]): PdfData => ({
     type: 'avoir',
+    avec_tva: a.avec_tva,
     numero: a.numero,
     date: a.date_avoir,
     client: cliName(a.client_id),
