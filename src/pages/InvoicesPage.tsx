@@ -95,7 +95,12 @@ export default function InvoicesPage() {
   const pagination = usePagination(sorted);
 
   // Options fiscales de l'entreprise : sans TVA et/ou sans BRS → rien ne s'affiche ni ne se calcule
-  const fo = fiscalOptions(entreprise.data);
+  // Régime TVA : celui figé sur la facture modifiée, sinon le réglage actuel de l'entreprise
+  const foEnt = fiscalOptions(entreprise.data);
+  const editedAvecTva = editId ? factures.data.find(f => f.id === editId)?.avec_tva : null;
+  const fo = typeof editedAvecTva === 'boolean' && editedAvecTva !== foEnt.tva
+    ? { ...foEnt, tva: editedAvecTva, taux: editedAvecTva ? Number(entreprise.data?.tva ?? 18) : 0 }
+    : foEnt;
   const tva = fo.taux;
   // Calcul TVA par ligne (respecte le taux spécifique défini sur chaque article)
   const retenuePct = fo.brs ? Number(form.retenue_source_pct) || 0 : 0;
@@ -218,6 +223,7 @@ export default function InvoicesPage() {
     const c = clients.data.find(x => x.id === f.client_id);
     return {
       type: 'facture' as const,
+      avec_tva: f.avec_tva,
       numero: f.numero,
       date: f.date_facture,
       echeance: f.date_echeance,
@@ -261,6 +267,7 @@ export default function InvoicesPage() {
     const c = clients.data.find(x => x.id === form.client_id);
     const editing = editId ? factures.data.find(f => f.id === editId) : null;
     return {
+      avec_tva: fo.tva,
       type: 'facture',
       numero: editing?.numero || 'APERÇU',
       date: form.date_facture,
