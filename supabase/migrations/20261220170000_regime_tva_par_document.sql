@@ -5,21 +5,36 @@ ALTER TABLE public.factures ADD COLUMN IF NOT EXISTS avec_tva boolean;
 ALTER TABLE public.devis    ADD COLUMN IF NOT EXISTS avec_tva boolean;
 ALTER TABLE public.avoirs   ADD COLUMN IF NOT EXISTS avec_tva boolean;
 
--- Documents existants : « avec TVA » s'ils en contiennent, sinon le réglage actuel de l'entreprise
-UPDATE public.factures d SET avec_tva = COALESCE(d.montant_tva, 0) > 0
-  OR COALESCE((SELECT e.assujetti_tva AND e.regime_fiscal IS DISTINCT FROM 'Exonéré' FROM public.entreprises e WHERE e.user_id = d.user_id), true)
-  WHERE d.avec_tva IS NULL;
-UPDATE public.devis d SET avec_tva = COALESCE(d.montant_tva, 0) > 0
-  OR COALESCE((SELECT e.assujetti_tva AND e.regime_fiscal IS DISTINCT FROM 'Exonéré' FROM public.entreprises e WHERE e.user_id = d.user_id), true)
-  WHERE d.avec_tva IS NULL;
--- Avoir : même régime que sa facture d'origine.
+-- Documents existants : « avec TVA » s'ils en contiennent, sinon le réglage actuel de l'entreprise ;
+-- avoir : régime de sa facture d'origine. Ligne par ligne : un ancien document qui ne respecte plus un
+-- contrôle ajouté depuis (ex. montant à virgule d'avant la règle des montants entiers) est laissé tel quel
+-- (régime non renseigné = réglage de l'entreprise, comme avant) au lieu de bloquer toute la reprise.
 -- Les avoirs sont immuables : la protection est suspendue le temps de renseigner ce seul champ
 -- (dans la même transaction), puis rétablie.
 ALTER TABLE public.avoirs DISABLE TRIGGER trg_avoirs_immutable_upd;
-UPDATE public.avoirs a SET avec_tva = COALESCE(a.montant_tva, 0) > 0
-  OR COALESCE((SELECT f.avec_tva FROM public.factures f WHERE f.id = a.facture_id),
-              (SELECT e.assujetti_tva AND e.regime_fiscal IS DISTINCT FROM 'Exonéré' FROM public.entreprises e WHERE e.user_id = a.user_id), true)
-  WHERE a.avec_tva IS NULL;
+DO $$
+DECLARE r record; _ent boolean;
+BEGIN
+  FOR r IN SELECT 'factures'::text AS t, id, user_id, montant_tva, NULL::uuid AS facture_id FROM public.factures WHERE avec_tva IS NULL
+     UNION ALL SELECT 'devis', id, user_id, montant_tva, NULL FROM public.devis WHERE avec_tva IS NULL
+  LOOP
+    SELECT e.assujetti_tva AND e.regime_fiscal IS DISTINCT FROM 'Exonéré' INTO _ent FROM public.entreprises e WHERE e.user_id = r.user_id;
+    BEGIN
+      EXECUTE format('UPDATE public.%I SET avec_tva = $1 WHERE id = $2', r.t)
+        USING (COALESCE(r.montant_tva, 0) > 0 OR COALESCE(_ent, true)), r.id;
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+  END LOOP;
+  FOR r IN SELECT id, user_id, montant_tva, facture_id FROM public.avoirs WHERE avec_tva IS NULL LOOP
+    SELECT e.assujetti_tva AND e.regime_fiscal IS DISTINCT FROM 'Exonéré' INTO _ent FROM public.entreprises e WHERE e.user_id = r.user_id;
+    BEGIN
+      UPDATE public.avoirs SET avec_tva = COALESCE(r.montant_tva, 0) > 0
+        OR COALESCE((SELECT f.avec_tva FROM public.factures f WHERE f.id = r.facture_id), _ent, true)
+        WHERE id = r.id;
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+  END LOOP;
+END $$;
 ALTER TABLE public.avoirs ENABLE TRIGGER trg_avoirs_immutable_upd;
 
 -- Nouveaux documents : régime fixé à la création, quel que soit le chemin d'enregistrement
