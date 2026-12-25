@@ -135,20 +135,22 @@ def jr(date, libelle, montant, type_, cat, mode, compte=None, fid=None):
                   mode_paiement=mode, compte=compte, facture_id=fid))
 for r, f in zip(R, [F[0], F[1], F[2], F[5], F[6], F[7]]):
     jr(r["date_recu"], f"Règlement {f['numero']}", r["montant"], "Recette", "Vente", r["mode_paiement"], fid=f["id"])
-jr("2026-12-01", "Loyer boutique — décembre", 250000, "Dépense", "Loyer", "Virement")
+jr("2026-12-01", "Loyer boutique — décembre", 250000, "Dépense", "Loyer", "Virement", compte="CBAO SN012 01001 012345678901 23")
 jr("2026-12-05", "Salaires — 2 vendeurs", 300000, "Dépense", "Salaires", "Wave")
 jr("2026-12-09", "Carburant tricycle de livraison", 42000, "Dépense", "Transport", "Espèce")
 jr("2026-12-12", "Facture électricité", 68500, "Dépense", "Autre", "Orange Money")
 jr("2026-12-16", "Sacs et étiquettes", 18000, "Dépense", "Fournitures", "Espèce")
 jr("2026-12-19", "Publicité radio locale", 35000, "Dépense", "Marketing", "Wave")
 jr("2026-12-21", "Recharge crédit téléphone", 10000, "Dépense", "Autre", "Orange Money")
-jr("2026-12-23", "Patente — acompte", 75000, "Dépense", "Impôts & Taxes", "Virement")
+jr("2026-12-23", "Patente — acompte", 75000, "Dépense", "Impôts & Taxes", "Chèque", compte="CBAO SN012 01001 012345678901 23")
 jr("2026-12-02", "Apport en caisse", 150000, "Recette", "Autre", "Espèce")
-jr("2026-12-01", "Règlement FAC-2026-00022 (virement)", 1137700, "Recette", "Vente", "Virement")
-jr("2026-11-28", "Règlement client — virement reçu", 900000, "Recette", "Vente", "Virement")
+jr("2026-12-01", "Règlement FAC-2026-00022 (virement)", 1137700, "Recette", "Vente", "Virement", compte="CBAO SN012 01001 012345678901 23")
+jr("2026-11-28", "Règlement client — virement reçu", 250000, "Recette", "Vente", "Virement", compte="Ecobank SN055 01234 098765432109 87")
 
 CT = [base(id=nid(), operateur="Wave", numero="77 000 00 00", titulaire="Boutique Ndiaye & Fils", solde=185000),
       base(id=nid(), operateur="Orange Money", numero="77 000 00 00", titulaire="Boutique Ndiaye & Fils", solde=96000)]
+CT.append(base(id=nid(), operateur="CBAO", numero="SN012 01001 012345678901 23", titulaire="Boutique Ndiaye & Fils", solde=1200000, type_compte="banque"))
+CT.append(base(id=nid(), operateur="Ecobank", numero="SN055 01234 098765432109 87", titulaire="Boutique Ndiaye & Fils", solde=300000, type_compte="banque"))
 for c in CT: c.pop("created_by")
 CAT = [base(id=nid(), nom=n, type=t) for n, t in [("Vente", "Recette"), ("Prestation", "Recette"), ("Autre", "Recette"),
        ("Loyer", "Dépense"), ("Salaires", "Dépense"), ("Transport", "Dépense"), ("Fournitures", "Dépense"),
@@ -277,6 +279,8 @@ PREP = {
     "devis-nouveau": lambda pg: remplir(pg, [("Riz parfumé", 20), ("Livraison Dakar – Thiès", 1), ("Conseil export", 1)]),
     "facture-nouvelle": lambda pg: remplir(pg, [("Riz parfumé", 20), ("Livraison Dakar – Thiès", 1), ("Conseil export", 1)], brs=True),
     "encaissement": lambda pg: pg.get_by_role("dialog").first.get_by_role("heading").first.click(),
+    # Sur téléphone, on montre les comptes bancaires (sous les comptes Mobile Money)
+    "tresorerie": lambda pg: (pg.mouse.move(195, 500), pg.mouse.wheel(0, 640), pg.mouse.move(2, 60)) if pg.viewport_size["width"] < 500 else None,
 }
 
 def run(only=None):
@@ -305,7 +309,8 @@ def run(only=None):
                 except Exception as e:
                     print("wait failed", dev, name, str(e)[:80])
                 if name in PREP:
-                    try: PREP[name](page)
+                    try:
+                        PREP[name](page)
                     except Exception as e: print("prep failed", dev, name, str(e)[:160])
                 page.wait_for_timeout(900)
                 page.screenshot(path=f"{OUT}/{name}-{dev}.png")

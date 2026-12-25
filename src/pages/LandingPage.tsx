@@ -4,6 +4,7 @@ import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
 import { MODULES_PUBLICS, ETAPES_PUBLIQUES } from '@/content/modules';
 import {
   ArrowRight, Check, ChevronDown, FileText, Receipt, Fingerprint, Smartphone, ShieldCheck, Download, MessageCircle,
+  Banknote, Landmark, ClipboardList, FilePlus2, HandCoins, ShoppingCart, BellRing, Wallet,
 } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
@@ -16,6 +17,14 @@ const FAQ = [
   {
     q: 'Mes factures sont-elles conformes ?',
     r: 'Elles portent vos mentions légales (NINEA, RCCM, adresse), une numérotation continue, le détail de la TVA par taux et le montant en lettres. La retenue à la source (BRS) ne s’applique qu’aux prestations de services. Vous n’êtes pas assujetti à la TVA ? Un réglage, et la mention « TVA non applicable » remplace la TVA partout.',
+  },
+  {
+    q: 'Je ne suis pas comptable : vais-je m’y retrouver ?',
+    r: 'Oui. L’accueil propose six gros boutons (faire un devis, faire une facture, j’ai reçu de l’argent, j’ai dépensé, qui me doit ?, mon argent) et affiche en grand ce qu’on vous doit et ce que vous avez en caisse. Les mots techniques ont une bulle d’aide, et la TVA ou la retenue BRS disparaissent de l’application si elles ne vous concernent pas.',
+  },
+  {
+    q: 'Puis-je suivre plusieurs comptes, Mobile Money et banque ?',
+    r: 'Oui : la caisse, chaque compte Wave, Orange Money ou Yas, et chacun de vos comptes bancaires, avec son solde de départ. À chaque paiement par virement, chèque ou Mobile Money, l’argent va sur le bon compte ; si plusieurs sont possibles, l’application vous demande lequel.',
   },
   {
     q: 'Faut-il installer quelque chose ?',
@@ -175,25 +184,64 @@ function TvaExemple() {
   );
 }
 
-/** Téléphone : l'application installée, déverrouillée à l'empreinte. */
-function TelephoneExemple() {
+function TresorerieExemple() {
+  const lignes: [React.ElementType, string, string, string][] = [
+    [Banknote, 'Caisse', 'Espèces', '307 120'],
+    [Smartphone, 'Wave', '77 ••• •• 00', '405 650'],
+    [Smartphone, 'Orange Money', '78 ••• •• 00', '342 000'],
+    [Landmark, 'CBAO', 'Compte courant', '1 200 000'],
+    [Landmark, 'Ecobank', 'Compte épargne', '550 000'],
+  ];
   return (
-    <div className="mx-auto w-[248px] rounded-[2.2rem] border-[7px] border-foreground/90 bg-background shadow-2xl overflow-hidden" aria-label="L'application G-CRM sur téléphone">
+    <div className="rounded-2xl border border-border bg-card shadow-xl shadow-primary/5 overflow-hidden text-[13px] tabular-nums">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-border">
+        <span className="text-xs font-bold text-foreground">Mon argent · aujourd’hui</span>
+        <span className="text-[10.5px] uppercase tracking-wider text-muted-foreground">Exemple</span>
+      </div>
+      <ul className="divide-y divide-border">
+        {lignes.map(([Icon, nom, detail, solde]) => (
+          <li key={nom} className="flex items-center gap-3 px-4 sm:px-5 py-2.5">
+            <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"><Icon className="w-4 h-4" aria-hidden /></span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold text-foreground">{nom}</span><span className="block text-[11px] text-muted-foreground">{detail}</span></span>
+            <span className="font-bold text-foreground">{solde}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex justify-between px-4 sm:px-5 py-3 font-black text-foreground bg-primary/5"><span>Trésorerie totale</span><span className="text-primary">2 804 770 FCFA</span></div>
+    </div>
+  );
+}
+
+/** Téléphone : l'accueil de l'application, en gros boutons. */
+function TelephoneExemple() {
+  const boutons: [string, string, React.ElementType][] = [
+    ['Faire un devis', 'bg-violet-600', ClipboardList], ['Faire une facture', 'gradient-primary', FilePlus2],
+    ['J’ai reçu de l’argent', 'bg-green-600', HandCoins], ['J’ai dépensé', 'bg-amber-500', ShoppingCart],
+    ['Qui me doit ?', 'bg-rose-600', BellRing], ['Mon argent', 'bg-sky-600', Wallet],
+  ];
+  return (
+    <div className="mx-auto w-[248px] rounded-[2.2rem] border-[7px] border-foreground/90 bg-background shadow-2xl overflow-hidden" aria-label="L'accueil de G-CRM sur téléphone">
       <div className="flex justify-between px-5 pt-2.5 text-[10px] font-semibold text-foreground"><span>09:41</span><span>●●● 4G</span></div>
-      <div className="px-4 pt-5 pb-6 flex flex-col items-center text-center gap-3">
-        <div className="w-14 h-14 rounded-full gradient-primary flex items-center justify-center text-primary-foreground font-black">AN</div>
-        <div>
-          <div className="text-[15px] font-black text-foreground">Bon retour, Awa</div>
-          <div className="text-[11px] text-muted-foreground">Boutique Ndiaye & Fils</div>
+      <div className="px-3 pt-3 pb-4">
+        <div className="text-[13px] font-black text-foreground">Bonjour Awa 👋</div>
+        <div className="mt-2 rounded-xl border border-border bg-card p-2.5">
+          <div className="text-[9.5px] text-muted-foreground font-semibold">On vous doit</div>
+          <div className="text-[17px] font-black text-rose-600 tabular-nums leading-tight">418 900 FCFA</div>
         </div>
-        <div className="w-full rounded-xl gradient-primary text-primary-foreground text-[12.5px] font-bold py-2.5 flex items-center justify-center gap-1.5">
-          <Fingerprint className="w-4 h-4" aria-hidden /> Empreinte / Face ID
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          {[['Dans la caisse', '307 120'], ['Wave / Orange', '747 650']].map(([l, v]) => (
+            <div key={l} className="rounded-xl border border-border bg-card p-2">
+              <div className="text-[9px] text-muted-foreground font-semibold">{l}</div>
+              <div className="text-[12px] font-black text-foreground tabular-nums">{v}</div>
+            </div>
+          ))}
         </div>
-        <div className="w-full grid grid-cols-2 gap-2 pt-2 text-left">
-          {[['À encaisser', '418 900'], ['Trésorerie', '1 236 500'], ['Factures du mois', '23'], ['Stock bas', '2 articles']].map(([l, v]) => (
-            <div key={l} className="rounded-xl border border-border p-2.5">
-              <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">{l}</div>
-              <div className="text-[13px] font-black text-foreground tabular-nums">{v}</div>
+        <div className="mt-2.5 text-[10.5px] font-bold text-foreground">Que voulez-vous faire ?</div>
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          {boutons.map(([l, c, Icon]) => (
+            <div key={l} className={`${c} text-white rounded-xl p-2 min-h-[58px] flex flex-col justify-between`}>
+              <Icon className="w-3.5 h-3.5" aria-hidden />
+              <span className="text-[10.5px] font-bold leading-tight">{l}</span>
             </div>
           ))}
         </div>
@@ -266,7 +314,7 @@ export default function LandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid sm:grid-cols-3 gap-6 sm:gap-8">
             {[
               { t: 'Mentions DGI', d: 'NINEA, RCCM, TVA par taux, BRS sur les prestations, montant en lettres.' },
-              { t: 'Mobile Money', d: 'Wave, Orange Money, Yas, espèces, virement, chèque : un reçu à chaque paiement.' },
+              { t: 'Mobile Money et banques', d: 'Wave, Orange Money, Yas, espèces et vos comptes bancaires : un reçu à chaque paiement, un solde par compte.' },
               { t: 'SYSCOHADA', d: 'Écritures de ventes, d’achats et de TVA exportées pour votre comptable.' },
             ].map(x => (
               <div key={x.t}>
@@ -317,6 +365,24 @@ export default function LandingPage() {
             </div>
             <RelanceExemple />
           </div>
+        </section>
+
+        {/* Trésorerie */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <div>
+            <Eyebrow>La trésorerie</Eyebrow>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight">Votre argent, compte par compte.</h2>
+            <p className="mt-4 text-muted-foreground leading-relaxed">
+              La caisse, chaque compte Wave, Orange Money ou Yas, et chacun de vos comptes bancaires : chaque paiement
+              va sur le bon compte, et vous voyez le solde de chacun sans rien recompter.
+            </p>
+            <ul className="mt-6 space-y-2.5 text-sm">
+              {['Un solde par compte, avec son solde de départ', 'Plusieurs banques ? On vous demande laquelle au paiement', 'Fonds insuffisants signalés avant une dépense'].map(x => (
+                <li key={x} className="flex gap-2.5"><Check className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden /><span>{x}</span></li>
+              ))}
+            </ul>
+          </div>
+          <TresorerieExemple />
         </section>
 
         {/* TVA */}
@@ -370,14 +436,15 @@ export default function LandingPage() {
             <Eyebrow>Sur le téléphone</Eyebrow>
             <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight">Votre boutique n’a pas de bureau. Elle a un téléphone.</h2>
             <p className="mt-4 text-muted-foreground leading-relaxed max-w-xl">
-              Facturer au comptoir, encaisser en livraison, vérifier un solde entre deux clients : tout tient dans
-              le téléphone, sans rien télécharger d’une boutique d’applications.
+              Facturer au comptoir, encaisser en livraison, vérifier un solde entre deux clients : dès l’ouverture,
+              les chiffres du jour et six gros boutons. Rien à télécharger d’une boutique d’applications.
             </p>
-            <dl className="mt-8 grid sm:grid-cols-3 gap-6">
+            <dl className="mt-8 grid sm:grid-cols-2 gap-6">
               {[
+                { icon: HandCoins, t: 'Six gros boutons', d: 'Devis, facture, argent reçu, dépense, qui me doit, mon argent : l’essentiel en un toucher, sans vocabulaire comptable.' },
                 { icon: Smartphone, t: 'S’installe en un geste', d: 'Ajoutée à l’écran d’accueil, elle s’ouvre comme une application.' },
                 { icon: Fingerprint, t: 'Empreinte ou Face ID', d: 'Verrouillage automatique après 5 minutes sans activité.' },
-                { icon: ShieldCheck, t: 'Vos données vous suivent', d: 'Téléphone, tablette, ordinateur : le même compte, à jour partout.' },
+                { icon: ShieldCheck, t: 'Téléphone, tablette, ordinateur', d: 'Chaque écran est pensé pour sa taille, et le même compte est à jour partout.' },
               ].map(x => (
                 <div key={x.t}>
                   <dt className="flex items-center gap-2 font-black"><x.icon className="w-4 h-4 text-primary" aria-hidden />{x.t}</dt>
