@@ -60,19 +60,20 @@ export const MODULES_PUBLICS: ModulePublic[] = [
     slug: 'tresorerie',
     icon: Wallet,
     titre: 'Trésorerie',
-    resume: 'Caisse, Wave, Orange Money, Yas, banque : chaque solde, et le journal de chaque mouvement.',
+    resume: 'Caisse, Wave, Orange Money, Yas et vos comptes bancaires : chaque solde, et le journal de chaque mouvement.',
     accroche: 'Chaque franc, à sa place.',
     intro:
-      'La trésorerie rassemble ce que vous avez en caisse, sur vos comptes Mobile Money et à la banque. Les encaissements de factures y entrent tout seuls ; vous ajoutez le reste en quelques secondes.',
+      'La trésorerie rassemble ce que vous avez en caisse, sur vos comptes Mobile Money et sur chacun de vos comptes bancaires. Les encaissements de factures y entrent tout seuls ; vous ajoutez le reste en quelques secondes.',
     inclus: false,
     points: [
       { titre: 'Tous vos soldes sur un écran', texte: 'Caisse, Mobile Money, banque et trésorerie totale, recalculés à chaque mouvement.' },
       { titre: 'Vos comptes Mobile Money', texte: 'Wave, Orange Money ou Yas : pour chaque compte, le solde de départ, les entrées et les sorties.' },
+      { titre: 'Vos comptes bancaires', texte: 'CBAO, Ecobank, BOA… : un compte par banque, avec son numéro et son solde. Plusieurs banques ? L’application demande laquelle à chaque virement ou chèque.' },
       { titre: 'Les encaissements entrent seuls', texte: 'Un paiement de facture crée son écriture, verrouillée pour rester fidèle au reçu émis.' },
       { titre: 'Le journal complet', texte: 'Recettes et dépenses, filtrées par mode de paiement et par période, exportables en CSV.' },
     ],
     captures: [
-      { fichier: 'tresorerie', legende: 'Caisse, Mobile Money et banque : le récapitulatif par compte.', formats: ['desktop', 'mobile'] },
+      { fichier: 'tresorerie', legende: 'Caisse, Mobile Money et comptes bancaires : le solde de chaque compte.', formats: ['desktop', 'mobile'] },
       { fichier: 'journal', legende: 'Le journal : chaque recette et chaque dépense, avec son mode de paiement.', formats: ['desktop', 'mobile'] },
     ],
     liens: [
