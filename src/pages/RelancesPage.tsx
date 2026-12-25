@@ -84,10 +84,10 @@ export default function RelancesPage() {
             .map(([b, l]) => <button key={b} className={chip(bucket === b)} onClick={() => setBucket(b)}>{l}</button>)}
         </div>
         {list.length ? list.map(r => (
-          <div key={r.f.id} className="px-4 py-3 border-b border-border flex items-center gap-3">
-            <div className="min-w-0 flex-1">
+          <div key={r.f.id} className="px-4 py-3 border-b border-border flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-0 basis-full sm:basis-auto flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <DocNumber numero={r.f.numero} onOpen={() => navigate(`/factures?voir=${r.f.id}`)} className="text-sm" />
+                <DocNumber numero={r.f.numero} onOpen={() => navigate(`/factures?voir=${r.f.id}`)} className="text-sm whitespace-nowrap" />
                 <Badge tone={tone(r.retard)}>{r.retard < 0 ? `échéance dans ${-r.retard} j` : r.retard === 0 ? "échéance aujourd'hui" : `${r.retard} j de retard`}</Badge>
               </div>
               <div className="text-[11px] text-muted-foreground truncate">
@@ -95,7 +95,7 @@ export default function RelancesPage() {
                 {r.last ? ` · ${r.nb} relance${r.nb > 1 ? 's' : ''}, dernière ${formatDate(r.last.created_at.slice(0, 10))} (${r.last.canal})` : ' · jamais relancée'}
               </div>
             </div>
-            <div className="text-right shrink-0"><div className="font-bold text-sm text-destructive">{fmt(r.reste)}</div><div className="text-[10.5px] text-muted-foreground">reste dû</div></div>
+            <div className="flex-1 sm:flex-none sm:text-right shrink-0"><div className="font-bold text-sm text-destructive">{fmt(r.reste)}</div><div className="text-[10.5px] text-muted-foreground">reste dû</div></div>
             <RowActions subject={r.f.numero} actions={[
               { label: 'WhatsApp', icon: MessageCircle, primary: true, onClick: () => send(r, 'WhatsApp') },
               { label: 'SMS', icon: MessageSquare, onClick: () => send(r, 'SMS') },
