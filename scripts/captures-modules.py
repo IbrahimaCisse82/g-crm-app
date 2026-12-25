@@ -6,7 +6,7 @@
 L'application tourne en local (vite preview) ; toutes les requêtes vers Supabase
 sont interceptées et reçoivent les données ci-dessous. Aucune donnée réelle.
 """
-import base64, json, sys, time, uuid
+import base64, json, os, sys, time, uuid
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 
@@ -249,12 +249,40 @@ SHOTS = {
     "relances": ("/relances", "FAC-2026-00031"),
     "stock": ("/stock", "Riz"),
     "rapports": ("/rapports", None),
+    "devis-nouveau": ("/devis?nouveau=1", "@dialog"),
+    "facture-nouvelle": ("/factures?nouveau=1", "@dialog"),
+    "encaissement": ("/factures?encaisser=" + F[0]["id"], "Valider le paiement"),
+    "recus": ("/recus", "REC-2026-00118"),
+}
+
+def remplir(page, lignes, brs=False):
+    """Remplit le formulaire ouvert : client puis articles du catalogue (données fictives, jamais enregistrées)."""
+    page.set_default_timeout(6000)
+    d = page.get_by_role("dialog").first
+    d.locator("select").first.select_option(label="Restaurant Le Baobab")
+    for i, (texte, qte) in enumerate(lignes):
+        if i: d.get_by_role("button", name="Ajouter").first.click()
+        cb = d.get_by_role("combobox", name="Désignation").nth(i)
+        cb.click(); cb.fill(texte.split()[0])
+        page.get_by_role("listbox").get_by_role("option").filter(has_text=texte).first.click()
+        if qte != 1:
+            d.get_by_role("spinbutton", name="Qté").nth(i).fill(str(qte))
+    if brs:
+        s = d.locator("select:has(option:text-is('Aucune'))").first
+        opts = s.locator("option").all_inner_texts()
+        s.select_option(label=next(o for o in opts if "5" in o))
+    d.get_by_role("heading").first.click()
+
+PREP = {
+    "devis-nouveau": lambda pg: remplir(pg, [("Riz parfumé", 20), ("Livraison Dakar – Thiès", 1), ("Conseil export", 1)]),
+    "facture-nouvelle": lambda pg: remplir(pg, [("Riz parfumé", 20), ("Livraison Dakar – Thiès", 1), ("Conseil export", 1)], brs=True),
+    "encaissement": lambda pg: pg.get_by_role("dialog").first.get_by_role("heading").first.click(),
 }
 
 def run(only=None):
     import os; os.makedirs(OUT, exist_ok=True)
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--lang=fr-FR"], env={**os.environ, "LANG": "fr_FR.UTF-8", "LANGUAGE": "fr_FR:fr", "LC_ALL": "fr_FR.UTF-8"})
         for dev, vp, scale, mobile in [("desktop", {"width": 1280, "height": 800}, 1, False), ("mobile", {"width": 390, "height": 844}, 2, True)]:
             ctx = b.new_context(viewport=vp, device_scale_factor=scale, is_mobile=mobile, has_touch=mobile,
                                 locale="fr-FR", timezone_id="Africa/Dakar")
@@ -271,10 +299,14 @@ def run(only=None):
                 if only and name not in only: continue
                 page.goto(BASE + url)
                 try:
-                    if wait: page.get_by_text(wait).filter(visible=True).first.wait_for(timeout=8000)
+                    if wait == "@dialog": page.get_by_role("dialog").first.wait_for(timeout=8000)
+                    elif wait: page.get_by_text(wait).filter(visible=True).first.wait_for(timeout=8000)
                     else: page.wait_for_load_state("networkidle", timeout=8000)
                 except Exception as e:
                     print("wait failed", dev, name, str(e)[:80])
+                if name in PREP:
+                    try: PREP[name](page)
+                    except Exception as e: print("prep failed", dev, name, str(e)[:160])
                 page.wait_for_timeout(900)
                 page.screenshot(path=f"{OUT}/{name}-{dev}.png")
                 print("ok", dev, name)

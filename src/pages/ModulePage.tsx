@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Maximize2, X } from 'lucide-react';
 import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
-import { MODULES_PUBLICS, moduleParSlug, type Capture } from '@/content/modules';
+import { MODULES_PUBLICS, ETAPES_PUBLIQUES, moduleParSlug, type Capture } from '@/content/modules';
 
 const src = (fichier: string, format: 'desktop' | 'mobile') => `/modules/${fichier}-${format}.webp`;
 
@@ -87,9 +87,14 @@ function Agrandissement({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) 
   );
 }
 
-export default function ModulePage() {
+/** Page de présentation d'un module (/modules/:slug) ou d'une étape de « Comment ça marche » (/fonctionnement/:slug). */
+export default function ModulePage({ kind = 'module' }: { kind?: 'module' | 'etape' }) {
   const { slug } = useParams();
-  const mod = moduleParSlug(slug);
+  const etape = kind === 'etape';
+  const liste = etape ? ETAPES_PUBLIQUES : MODULES_PUBLICS;
+  const base = etape ? '/fonctionnement' : '/modules';
+  const ancre = etape ? '/landing#fonctionnement' : '/landing#modules';
+  const mod = liste.find(m => m.slug === slug);
   const [zoom, setZoom] = useState<Zoom>(null);
   const fermer = useCallback(() => setZoom(null), []);
 
@@ -99,11 +104,11 @@ export default function ModulePage() {
     return () => { document.title = 'G-CRM — Factures, Mobile Money et TVA pour TPE et PME d’Afrique de l’Ouest'; };
   }, [mod]);
 
-  if (!mod) return <Navigate to="/landing#modules" replace />;
+  if (!mod) return <Navigate to={ancre} replace />;
 
   const [principale, ...autres] = mod.captures;
-  const idx = MODULES_PUBLICS.findIndex(m => m.slug === mod.slug);
-  const suivant = MODULES_PUBLICS[(idx + 1) % MODULES_PUBLICS.length];
+  const idx = liste.findIndex(m => m.slug === mod.slug);
+  const suivant = liste[idx + 1];
 
   return (
     <div className="min-h-screen bg-background text-foreground antialiased">
@@ -119,7 +124,7 @@ export default function ModulePage() {
               <ol className="flex items-center gap-1.5 flex-wrap">
                 <li><Link to="/landing" className="hover:text-foreground">Accueil</Link></li>
                 <li aria-hidden><ChevronRight className="w-3.5 h-3.5" /></li>
-                <li><Link to="/landing#modules" className="hover:text-foreground">Modules</Link></li>
+                <li><Link to={ancre} className="hover:text-foreground">{etape ? 'Comment ça marche' : 'Modules'}</Link></li>
                 <li aria-hidden><ChevronRight className="w-3.5 h-3.5" /></li>
                 <li aria-current="page" className="font-semibold text-foreground">{mod.titre}</li>
               </ol>
@@ -130,10 +135,14 @@ export default function ModulePage() {
                 <span className="w-11 h-11 rounded-xl gradient-primary text-primary-foreground flex items-center justify-center shadow-primary">
                   <mod.icon className="w-5 h-5" aria-hidden />
                 </span>
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">Module {mod.titre}</span>
-                <span className="rounded-full border border-primary/30 bg-primary/10 text-primary text-[11px] font-bold px-2.5 py-1">
-                  {mod.inclus ? 'Toujours inclus' : 'À activer selon vos besoins'}
+                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                  {etape ? `Étape ${mod.numero} · ${mod.titre}` : `Module ${mod.titre}`}
                 </span>
+                {!etape && (
+                  <span className="rounded-full border border-primary/30 bg-primary/10 text-primary text-[11px] font-bold px-2.5 py-1">
+                    {mod.inclus ? 'Toujours inclus' : 'À activer selon vos besoins'}
+                  </span>
+                )}
               </div>
               <h1 className="mt-5 text-[2rem] leading-[1.1] sm:text-5xl font-black tracking-tight">{mod.accroche}</h1>
               <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed">{mod.intro}</p>
@@ -142,9 +151,9 @@ export default function ModulePage() {
                   className="inline-flex items-center justify-center gap-2 rounded-xl gradient-primary text-primary-foreground font-bold shadow-primary px-6 py-3.5 min-h-12 hover:-translate-y-0.5 transition-transform">
                   Créer mon compte gratuit <ArrowRight className="w-4 h-4" aria-hidden />
                 </Link>
-                <Link to="/landing#modules"
+                <Link to={ancre}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card font-semibold px-6 py-3.5 min-h-12 hover:bg-muted transition-colors">
-                  <ArrowLeft className="w-4 h-4" aria-hidden /> Tous les modules
+                  <ArrowLeft className="w-4 h-4" aria-hidden /> {etape ? 'Toutes les étapes' : 'Tous les modules'}
                 </Link>
               </div>
             </div>
@@ -161,7 +170,7 @@ export default function ModulePage() {
         {/* Ce que fait le module */}
         <section className="bg-card/50 border-y border-border">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">Ce que fait le module</p>
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">{etape ? 'Comment ça se passe' : 'Ce que fait le module'}</p>
             <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight max-w-2xl">{mod.titre}, dans le détail.</h2>
             <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
               {mod.points.map(p => (
@@ -181,7 +190,7 @@ export default function ModulePage() {
         {autres.length > 0 && (
           <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">À l’écran</p>
-            <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight">D’autres vues du module.</h2>
+            <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight">{etape ? 'D’autres écrans de cette étape.' : 'D’autres vues du module.'}</h2>
             <div className={`mt-10 grid gap-14 ${autres.every(c => c.formats.length === 1 && c.formats[0] === 'mobile') ? 'sm:grid-cols-2' : ''}`}>
               {autres.map(c => <Ecran key={c.fichier} c={c} onZoom={setZoom} />)}
             </div>
@@ -191,7 +200,7 @@ export default function ModulePage() {
         {/* Liens avec les autres modules */}
         <section className={`${autres.length > 0 ? 'border-t border-border' : ''}`}>
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">Avec les autres modules</p>
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-primary">{etape ? 'Les modules concernés' : 'Avec les autres modules'}</p>
             <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight">Une seule saisie, partout à jour.</h2>
             <ul className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {mod.liens.map(l => {
@@ -212,14 +221,14 @@ export default function ModulePage() {
               })}
             </ul>
 
-            <nav aria-label="Tous les modules" className="mt-12">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Tous les modules</h2>
+            <nav aria-label={etape ? 'Toutes les étapes' : 'Tous les modules'} className="mt-12">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{etape ? 'Toutes les étapes' : 'Tous les modules'}</h2>
               <ul className="mt-3 flex flex-wrap gap-2">
-                {MODULES_PUBLICS.map(m => (
+                {liste.map(m => (
                   <li key={m.slug}>
-                    <Link to={`/modules/${m.slug}`} aria-current={m.slug === mod.slug ? 'page' : undefined}
+                    <Link to={`${base}/${m.slug}`} aria-current={m.slug === mod.slug ? 'page' : undefined}
                       className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${m.slug === mod.slug ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:border-primary/50 hover:text-primary'}`}>
-                      <m.icon className="w-4 h-4" aria-hidden /> {m.titre}
+                      <m.icon className="w-4 h-4" aria-hidden /> {m.numero ? `${m.numero} · ` : ''}{m.titre}
                     </Link>
                   </li>
                 ))}
@@ -232,7 +241,7 @@ export default function ModulePage() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
           <div className="rounded-3xl gradient-primary text-primary-foreground px-6 py-12 sm:px-14 sm:py-14 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
             <div>
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Essayez le module {mod.titre}.</h2>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight">{etape ? 'Essayez par vous-même.' : `Essayez le module ${mod.titre}.`}</h2>
               <p className="mt-3 text-primary-foreground/85 max-w-xl leading-relaxed">
                 Gratuit pour démarrer, sans carte bancaire. Pro est offert à tous jusqu’au 31 mars 2027.
               </p>
@@ -241,8 +250,9 @@ export default function ModulePage() {
               <Link to="/login?signup=1" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[hsl(168,100%,26%)] font-bold px-7 py-3.5 min-h-12 shadow-lg hover:-translate-y-0.5 transition-transform">
                 Créer mon compte gratuit <ArrowRight className="w-4 h-4" aria-hidden />
               </Link>
-              <Link to={`/modules/${suivant.slug}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/40 font-semibold px-7 py-3.5 min-h-12 hover:bg-white/10 transition-colors">
-                Module suivant : {suivant.titre}
+              <Link to={suivant ? `${base}/${suivant.slug}` : etape ? '/landing#modules' : `${base}/${liste[0].slug}`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/40 font-semibold px-7 py-3.5 min-h-12 hover:bg-white/10 transition-colors">
+                {suivant ? `${etape ? 'Étape suivante' : 'Module suivant'} : ${suivant.titre}` : etape ? 'Découvrir les modules' : `Revenir au module ${liste[0].titre}`}
               </Link>
             </div>
           </div>
