@@ -410,15 +410,22 @@ export default function LandingPage() {
                 Le menu s’adapte ; vous changez d’avis quand vous voulez.
               </p>
             </div>
-            <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {MODULES_PUBLICS.map(m => (
-                <li key={m.slug}>
+            <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {MODULES_PUBLICS.map((m, i) => (
+                <li key={m.slug} className={i === 0 ? 'sm:col-span-2' : undefined}>
                   <Link to={`/modules/${m.slug}`}
                     className="group h-full rounded-2xl border border-border bg-background p-5 flex gap-4 transition-all hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><m.icon className="w-5 h-5" aria-hidden /></span>
                     <span className="flex flex-col">
                       <span className="block font-black">{m.titre}</span>
                       <span className="block mt-1 text-sm text-muted-foreground leading-relaxed">{m.resume}</span>
+                      {i === 0 && (
+                        <span className="mt-3 flex flex-wrap gap-1.5" aria-hidden>
+                          {['Clients', 'Devis', 'Factures', 'Avoirs', 'Reçus', 'Catalogue'].map(x => (
+                            <span key={x} className="rounded-full border border-border bg-card px-2.5 py-1 text-[12px] font-semibold text-foreground">{x}</span>
+                          ))}
+                        </span>
+                      )}
                       <span className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
                         Découvrir <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                       </span>
@@ -477,6 +484,7 @@ export default function LandingPage() {
                   ))}
                 </ul>
                 <Link to="/login?signup=1" className="mt-7 inline-flex items-center justify-center rounded-xl border border-border font-bold py-3 min-h-12 hover:border-primary/60 transition-colors">Créer mon compte</Link>
+                <p className="mt-3 text-center text-[12px] text-muted-foreground">Sans carte bancaire · sans limite de durée</p>
               </div>
               <div className="relative rounded-2xl border-2 border-primary bg-background p-6 sm:p-7 flex flex-col shadow-xl shadow-primary/10">
                 <span className="absolute -top-3 left-6 rounded-full gradient-primary text-primary-foreground text-[11px] font-bold px-3 py-1">Recommandé</span>
