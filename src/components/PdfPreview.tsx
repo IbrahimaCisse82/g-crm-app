@@ -37,16 +37,16 @@ async function printHtml(html: string) {
 function PdfFrame({ html, scale }: { html: string; scale: number }) {
   return (
     <div
-      className="relative overflow-hidden rounded-lg border border-border bg-white shadow-sm mx-auto"
+      className={`relative overflow-hidden rounded-lg border border-border shadow-sm mx-auto ${html ? 'bg-white' : 'bg-muted animate-pulse'}`}
       style={{ width: A4_WIDTH * scale, height: A4_HEIGHT * scale }}
     >
-      <iframe
+      {html && <iframe
         title="Aperçu du document"
         srcDoc={html}
         sandbox=""
         className="border-0 origin-top-left pointer-events-none"
         style={{ width: A4_WIDTH, height: A4_HEIGHT, transform: `scale(${scale})` }}
-      />
+      />}
     </div>
   );
 }
@@ -64,6 +64,12 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
   const [serverFallback, setServerFallback] = useState(false);
   const { limits, requirePro, proGate } = useProGate();
   const [debounced, setDebounced] = useState(data);
+  // Le formulaire s'affiche d'abord ; l'aperçu (HTML du document dans une iframe) est construit juste après
+  const [pret, setPret] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPret(true), 60);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(data), 250);
@@ -83,7 +89,7 @@ export function PdfPreview({ data, className }: PdfPreviewProps) {
     return () => ro.disconnect();
   }, []);
 
-  const html = useMemo(() => generatePdfHtml(debounced), [debounced]);
+  const html = useMemo(() => (pret ? generatePdfHtml(debounced) : ''), [debounced, pret]);
   const scale = zoom ?? fitScale;
 
   const zoomOut = () => setZoom(Math.max(0.25, Math.round((scale - 0.1) * 100) / 100));
