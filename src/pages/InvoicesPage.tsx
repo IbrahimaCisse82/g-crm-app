@@ -324,6 +324,22 @@ export default function InvoicesPage() {
     setPayMode(f.mode_paiement || 'Espèce');
   };
 
+  // Raccourcis de l'accueil : ?nouveau=1 ouvre une facture vierge, ?encaisser=<id> ouvre l'encaissement
+  useEffect(() => {
+    if (factures.isLoading) return;
+    if (params.get('nouveau') === '1') {
+      params.delete('nouveau'); setParams(params, { replace: true });
+      openNew();
+      return;
+    }
+    const e = params.get('encaisser');
+    if (e) {
+      params.delete('encaisser'); setParams(params, { replace: true });
+      const f = factures.data.find(x => x.id === e);
+      if (f) openPayModal(f);
+    }
+  }, [params, factures.isLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const { submitPayment: processPayment } = usePayment();
 
   const submitPayment = async () => {

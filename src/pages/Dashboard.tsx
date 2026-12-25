@@ -1,6 +1,7 @@
 import { useApp } from '@/context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from '@/components/StatusBadge';
+import AccueilActions from '@/components/AccueilActions';
 import { CardSkeleton } from '@/components/LoadingSkeleton';
 import { formatDate } from '@/lib/formatDate';
 import { Users, Coins, FileText, BarChart3, TrendingUp, AlertTriangle } from 'lucide-react';
@@ -112,6 +113,8 @@ export default function Dashboard() {
 
   return (
     <div>
+      <AccueilActions />
+      <h2 className="mb-2.5 text-base lg:text-lg font-bold">Vos chiffres en détail</h2>
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3.5 mb-5">
         <StatCard icon={Users} value={String(actifs)} label="Clients actifs" />
