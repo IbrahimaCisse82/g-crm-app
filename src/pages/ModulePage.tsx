@@ -122,9 +122,9 @@ export default function ModulePage({ kind = 'module' }: { kind?: 'module' | 'eta
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-10 sm:pb-14">
             <nav aria-label="Fil d’Ariane" className="text-sm text-muted-foreground">
               <ol className="flex items-center gap-1.5 flex-wrap">
-                <li><Link to="/landing" className="hover:text-foreground">Accueil</Link></li>
+                <li><Link to="/landing" className="inline-block py-2.5 -my-2.5 hover:text-foreground">Accueil</Link></li>
                 <li aria-hidden><ChevronRight className="w-3.5 h-3.5" /></li>
-                <li><Link to={ancre} className="hover:text-foreground">{etape ? 'Comment ça marche' : 'Modules'}</Link></li>
+                <li><Link to={ancre} className="inline-block py-2.5 -my-2.5 hover:text-foreground">{etape ? 'Comment ça marche' : 'Modules'}</Link></li>
                 <li aria-hidden><ChevronRight className="w-3.5 h-3.5" /></li>
                 <li aria-current="page" className="font-semibold text-foreground">{mod.titre}</li>
               </ol>

@@ -56,7 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Ouvrir le menu"
-            className="w-11 h-11 rounded-lg bg-background border border-border flex items-center justify-center hover:border-primary transition-all"
+            className="hidden w-11 h-11 rounded-lg bg-background border border-border items-center justify-center hover:border-primary transition-all"
           >
             <Menu className="w-5 h-5 text-foreground" />
           </button>
