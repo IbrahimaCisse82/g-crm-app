@@ -138,7 +138,7 @@ export default function RapportsPage() {
         <button className={btnGhost} onClick={exportSyscohada}><FileSpreadsheet className="h-3.5 w-3.5" /> Écritures SYSCOHADA</button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3 mb-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 lg:gap-3 mb-4">
         <Kpi label={fo.tva ? "Chiffre d'affaires HT (net des avoirs)" : "Chiffre d'affaires (net des avoirs)"} value={fmt(r.caHT)} />
         {fo.tva && <Kpi label="TVA nette à reverser" value={fmt(tvaNette)} tone={tvaNette > 0 ? 'danger' : 'success'} hint={tvaNette < 0 ? 'Crédit de TVA' : undefined} />}
         {fo.brs && <Kpi label="Retenues BRS subies" value={fmt(r.brs)} hint="à imputer sur vos impôts" />}

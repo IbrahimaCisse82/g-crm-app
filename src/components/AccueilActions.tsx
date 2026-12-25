@@ -68,7 +68,7 @@ export default function AccueilActions() {
         <span className={`block mt-1 font-black tabular-nums tracking-tight ${color} ${big ? 'text-[1.7rem] lg:text-3xl' : 'text-xl lg:text-2xl'}`}>{fmt(value)}</span>
       </>
     );
-    const cls = `text-left rounded-2xl border border-border bg-card p-4 shadow-card ${big ? 'col-span-2 lg:col-span-1' : ''}`;
+    const cls = `text-left rounded-2xl border border-border bg-card p-4 shadow-card ${big ? 'col-span-2 md:col-span-1' : ''}`;
     return onClick
       ? <button type="button" onClick={onClick} className={`${cls} hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{body}</button>
       : <div className={cls}>{body}</div>;
@@ -81,7 +81,7 @@ export default function AccueilActions() {
       </h2>
 
       {/* Les chiffres du jour */}
-      <div className="mt-3 grid grid-cols-2 lg:grid-cols-3 gap-2.5 lg:gap-3.5">
+      <div className="mt-3 grid grid-cols-2 md:grid-cols-3 gap-2.5 lg:gap-3.5">
         <Chiffre big label="On vous doit" value={onMeDoit} color={onMeDoit > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'} onClick={allerQuiMeDoit} />
         <Chiffre label="Dans la caisse" value={tre.caisse.solde} color="text-foreground" onClick={allerMonArgent} />
         <Chiffre label="Wave / Orange Money" value={tre.mobileMoney} color="text-foreground" onClick={allerMonArgent} />
@@ -89,10 +89,10 @@ export default function AccueilActions() {
 
       {/* Les gestes du quotidien */}
       <h3 className="mt-6 mb-2.5 text-base lg:text-lg font-bold">Que voulez-vous faire ?</h3>
-      <div className={`grid grid-cols-2 gap-2.5 lg:gap-3.5 ${actions.length === 6 ? 'lg:grid-cols-3 xl:grid-cols-6' : actions.length === 5 ? 'lg:grid-cols-5' : actions.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+      <div className={`grid grid-cols-2 gap-2.5 lg:gap-3.5 ${actions.length === 6 ? 'md:grid-cols-3 xl:grid-cols-6' : actions.length === 5 ? 'md:grid-cols-3 xl:grid-cols-5' : actions.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
         {actions.map((a, i) => (
           <button key={a.id} type="button" onClick={a.onClick}
-            className={`${a.tone} ${i === 0 && actions.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : ''} rounded-2xl min-h-[104px] lg:min-h-[128px] p-4 flex flex-col items-start justify-between gap-3 text-left font-bold text-[17px] lg:text-lg leading-tight shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40`}>
+            className={`${a.tone} ${i === 0 && actions.length % 2 === 1 ? 'col-span-2 md:col-span-1' : ''} rounded-2xl min-h-[104px] lg:min-h-[128px] p-4 flex flex-col items-start justify-between gap-3 text-left font-bold text-[17px] lg:text-lg leading-tight shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40`}>
             <span className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center"><a.Icon className="w-6 h-6" aria-hidden /></span>
             <span>{a.label}</span>
           </button>
