@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { FileText, Share2, Pencil, Trash2, Check, X, ArrowRightLeft, Save, ClipboardList } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PaginationControls } from '@/components/PaginationControls';
@@ -98,6 +98,14 @@ export default function QuotesPage() {
     setArticles(arts);
     setShowModal(true);
   };
+
+  // Raccourci de l'accueil : ?nouveau=1 ouvre directement un devis vierge
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('nouveau') !== '1') return;
+    params.delete('nouveau'); setParams(params, { replace: true });
+    openNew();
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (createModalTrigger > triggerRef.current) openNew();

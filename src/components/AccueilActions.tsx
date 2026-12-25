@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FilePlus2, HandCoins, ShoppingCart, BellRing, Wallet, ChevronRight, Search, Plus } from 'lucide-react';
+import { FilePlus2, ClipboardList, HandCoins, ShoppingCart, BellRing, Wallet, ChevronRight, Search, Plus } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useAuth } from '@/hooks/useAuth';
 import { montantDu } from '@/lib/fiscal';
@@ -52,6 +52,7 @@ export default function AccueilActions() {
 
   const actions: Action[] = [
     { id: 'facture', label: 'Faire une facture', Icon: FilePlus2, tone: 'gradient-primary text-primary-foreground shadow-primary', onClick: () => navigate('/factures?nouveau=1') },
+    { id: 'devis', label: 'Faire un devis', Icon: ClipboardList, tone: 'bg-violet-600 text-white', onClick: () => navigate('/devis?nouveau=1') },
     { id: 'recu', label: 'J’ai reçu de l’argent', Icon: HandCoins, tone: 'bg-green-600 text-white', onClick: () => { setQ(''); setRecuOpen(true); } },
     ...(mods.has('depenses') || mods.has('tresorerie')
       ? [{ id: 'depense', label: 'J’ai dépensé', Icon: ShoppingCart, tone: 'bg-amber-500 text-white', onClick: () => navigate(mods.has('depenses') ? '/depenses?nouveau=1' : '/journal?nouveau=1') }]
@@ -88,7 +89,7 @@ export default function AccueilActions() {
 
       {/* Les gestes du quotidien */}
       <h3 className="mt-6 mb-2.5 text-base lg:text-lg font-bold">Que voulez-vous faire ?</h3>
-      <div className={`grid grid-cols-2 gap-2.5 lg:gap-3.5 ${actions.length === 5 ? 'lg:grid-cols-5' : actions.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+      <div className={`grid grid-cols-2 gap-2.5 lg:gap-3.5 ${actions.length === 6 ? 'lg:grid-cols-3 xl:grid-cols-6' : actions.length === 5 ? 'lg:grid-cols-5' : actions.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {actions.map((a, i) => (
           <button key={a.id} type="button" onClick={a.onClick}
             className={`${a.tone} ${i === 0 && actions.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : ''} rounded-2xl min-h-[104px] lg:min-h-[128px] p-4 flex flex-col items-start justify-between gap-3 text-left font-bold text-[17px] lg:text-lg leading-tight shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40`}>
