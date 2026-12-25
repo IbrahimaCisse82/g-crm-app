@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { Navigate } from 'react-router-dom';
 import { PWAInstallBanner } from '@/components/PWAInstallBanner';
+import PwaUpdater from '@/components/PwaUpdater';
 import { AppProvider } from '@/context/AppContext';
 import { useInactivityTimer, clearLockFlag } from '@/hooks/useInactivityTimer';
 import LockScreen from '@/components/LockScreen';
@@ -137,6 +138,7 @@ export default function App() {
           <AuthProvider>
             <AppContent />
             <PWAInstallBanner />
+            <PwaUpdater />
             <Toaster />
           </AuthProvider>
         </BrowserRouter>
