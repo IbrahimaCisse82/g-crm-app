@@ -16,6 +16,7 @@ import LandingPage from '@/pages/LandingPage';
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const CGUPage = lazy(() => import('@/pages/CGUPage'));
+const ModulePage = lazy(() => import('@/pages/ModulePage'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
 const DataProtectionPage = lazy(() => import('@/pages/DataProtectionPage'));
 const AppLayout = lazy(() => import('@/components/layout/AppLayout'));
@@ -75,6 +76,7 @@ function AppContent() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/landing" element={<LandingPage />} />
+          <Route path="/modules/:slug" element={<ModulePage />} />
           <Route path="/cgu" element={<CGUPage />} />
           <Route path="/confidentialite" element={<PrivacyPage />} />
           <Route path="/protection-donnees" element={<DataProtectionPage />} />
