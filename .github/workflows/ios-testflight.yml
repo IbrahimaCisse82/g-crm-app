@@ -1,0 +1,93 @@
+# Application iPhone / iPad de G-CRM : compile sur un Mac de GitHub et envoie la version sur TestFlight.
+# Lancement manuel : onglet Actions → « iOS : envoyer sur TestFlight » → Run workflow.
+# Secrets à créer une fois (Settings → Secrets and variables → Actions) :
+#   APPLE_TEAM_ID           identifiant d'équipe Apple (10 caractères, page Membership du compte développeur)
+#   ASC_KEY_ID              identifiant de la clé API App Store Connect
+#   ASC_ISSUER_ID           identifiant de l'émetteur (Issuer ID) de cette clé
+#   ASC_KEY_P8              contenu complet du fichier AuthKey_XXXX.p8
+name: "iOS : envoyer sur TestFlight"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Numéro de version visible (ex. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets
+        run: |
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v manquant"; exit 1; }
+          done
+          [ -n "${{ secrets.ASC_KEY_P8 }}" ] || { echo "::error::Secret ASC_KEY_P8 manquant"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer et compiler le site
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Copier le site dans le projet iOS
+        run: npx cap sync ios
+
+      - name: Préparer la clé App Store Connect
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "${{ secrets.ASC_KEY_P8 }}" > "$RUNNER_TEMP/asc/AuthKey.p8"
+          sed "s/__TEAM_ID__/$APPLE_TEAM_ID/" ios/ci/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Archiver
+        working-directory: ios/App
+        run: |
+          xcodebuild archive \
+            -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/G-CRM.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="${{ inputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      - name: Envoyer sur App Store Connect (TestFlight)
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/G-CRM.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Version ${{ inputs.version }} (build ${{ github.run_number }}) envoyée. Elle apparaît dans TestFlight après le traitement d'Apple (10 à 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

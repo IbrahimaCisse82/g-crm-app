@@ -3,7 +3,8 @@ import { Fingerprint, Trash2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { registerBiometric, isPlatformAuthenticatorAvailable, friendlyDeviceLabel } from '@/lib/webauthn';
+import { registerBiometric, isPlatformAuthenticatorAvailable, friendlyDeviceLabel, nativeBiometricEnabled, disableNativeBiometric } from '@/lib/webauthn';
+import { isNativeApp } from '@/lib/native';
 import { formatDate } from '@/lib/formatDate';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
@@ -32,9 +33,18 @@ export default function BiometricSettingsCard() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [toRemove, setToRemove] = useState<Credential | null>(null);
+  // Application iPhone : Face ID natif, un seul interrupteur pour cet appareil
+  const natif = isNativeApp();
+  const [natifActif, setNatifActif] = useState(false);
+  const [confirmerArret, setConfirmerArret] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    if (isNativeApp()) {
+      setNatifActif(await nativeBiometricEnabled());
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from('webauthn_credentials')
       .select('id, device_label, created_at, last_used_at')
@@ -61,7 +71,7 @@ export default function BiometricSettingsCard() {
         return;
       }
       await registerBiometric();
-      toast.success('Connexion biométrique activée sur cet appareil');
+      toast.success(natif ? 'Face ID activé sur cet appareil' : 'Connexion biométrique activée sur cet appareil');
       setPassword('');
       setAskPassword(false);
       await load();
@@ -92,23 +102,26 @@ export default function BiometricSettingsCard() {
       </div>
       <div className="p-5 text-sm text-muted-foreground space-y-4">
         <p>
-          Déverrouillez G-CRM avec votre empreinte digitale, Face ID ou Windows Hello au lieu de saisir votre mot de passe.
-          L'empreinte reste sur votre appareil : G-CRM ne la reçoit jamais.
+          {natif
+            ? "Rouvrez G-CRM avec Face ID ou Touch ID au lieu de saisir votre mot de passe. La reconnaissance se fait sur l'appareil : G-CRM ne reçoit jamais votre visage ni votre empreinte."
+            : "Déverrouillez G-CRM avec votre empreinte digitale, Face ID ou Windows Hello au lieu de saisir votre mot de passe. L'empreinte reste sur votre appareil : G-CRM ne la reçoit jamais."}
         </p>
 
         {available === false && (
           <p className="py-2.5 px-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs">
-            Cet appareil ou ce navigateur ne propose pas de lecteur biométrique. Essayez depuis votre téléphone ou avec Chrome, Edge ou Safari.
+            {natif
+              ? "Face ID ou Touch ID n'est pas configuré sur cet appareil. Activez-le dans Réglages → Face ID et code."
+              : 'Cet appareil ou ce navigateur ne propose pas de lecteur biométrique. Essayez depuis votre téléphone ou avec Chrome, Edge ou Safari.'}
           </p>
         )}
 
-        {available && !askPassword && (
+        {available && !askPassword && !(natif && natifActif) && (
           <button
             type="button"
             onClick={() => setAskPassword(true)}
             className="gradient-primary text-primary-foreground py-2 px-4 rounded-lg text-xs font-bold shadow-primary inline-flex items-center gap-2"
           >
-            <ShieldCheck className="w-4 h-4" /> Activer sur cet appareil
+            <ShieldCheck className="w-4 h-4" /> {natif ? 'Activer Face ID' : 'Activer sur cet appareil'}
           </button>
         )}
 
@@ -139,7 +152,16 @@ export default function BiometricSettingsCard() {
           </form>
         )}
 
-        <div>
+        {natif && !loading && natifActif && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-border rounded-lg px-3 py-2.5">
+            <div className="text-foreground text-xs font-semibold">Face ID est activé sur cet appareil</div>
+            <button type="button" onClick={() => setConfirmerArret(true)} className="min-h-[44px] py-2 px-4 rounded-lg text-xs font-bold border border-border hover:border-destructive hover:text-destructive">
+              Désactiver
+            </button>
+          </div>
+        )}
+
+        {!natif && <div>
           <div className="text-[11px] font-bold uppercase tracking-wider mb-2">Appareils enregistrés</div>
           {loading ? (
             <p className="text-xs">Chargement…</p>
@@ -169,8 +191,15 @@ export default function BiometricSettingsCard() {
               ))}
             </ul>
           )}
-        </div>
+        </div>}
       </div>
+      <ConfirmDialog
+        open={confirmerArret}
+        onOpenChange={setConfirmerArret}
+        title="Désactiver Face ID ?"
+        description="Vous devrez saisir votre mot de passe pour déverrouiller G-CRM sur cet appareil."
+        onConfirm={() => { setConfirmerArret(false); void disableNativeBiometric().then(load); toast.success('Face ID désactivé'); }}
+      />
       <ConfirmDialog
         open={!!toRemove}
         onOpenChange={o => !o && setToRemove(null)}

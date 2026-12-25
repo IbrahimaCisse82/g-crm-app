@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
+import { isNativeApp } from '@/lib/native';
 
 const HEURE = 60 * 60 * 1000;
 
@@ -17,7 +18,8 @@ const saisieEnCours = () => !!document.querySelector('[role="dialog"], [role="al
  */
 export default function PwaUpdater() {
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    // Application iPhone : le code est embarqué dans l'application, mis à jour par l'App Store
+    if (!('serviceWorker' in navigator) || isNativeApp()) return;
     // Première visite : la page n'avait pas encore de service worker, sa prise de contrôle n'est pas une mise à jour
     const avaitUneVersion = !!navigator.serviceWorker.controller;
     let reg: ServiceWorkerRegistration | undefined;

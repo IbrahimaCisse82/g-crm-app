@@ -3,6 +3,7 @@ import { useApp } from '@/context/AppContext';
 import { Crown, Check, Clock, Send, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate } from '@/lib/formatDate';
+import { isIosApp } from '@/lib/native';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 
@@ -45,6 +46,8 @@ export default function SubscriptionPage() {
   };
 
   const pendingRequest = requests.find(r => r.status === 'pending');
+  // Application iPhone / iPad : règle 3.1.1 d'Apple, aucun prix ni moyen de paiement de l'offre Pro dans l'application
+  const ios = isIosApp();
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -96,7 +99,7 @@ export default function SubscriptionPage() {
         <div className={`rounded-2xl border p-5 space-y-4 ${plan === 'free' ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
           <div>
             <h3 className="font-bold text-lg text-foreground">Gratuit</h3>
-            <p className="text-2xl font-black text-foreground mt-1">0 <span className="text-sm font-normal text-muted-foreground">FCFA/mois</span></p>
+            {!ios && <p className="text-2xl font-black text-foreground mt-1">0 <span className="text-sm font-normal text-muted-foreground">FCFA/mois</span></p>}
           </div>
           <ul className="space-y-2 text-sm">
             <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> 10 clients max</li>
@@ -119,9 +122,11 @@ export default function SubscriptionPage() {
             <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
               Pro <Crown className="w-4 h-4 text-primary" />
             </h3>
-            <p className="text-2xl font-black text-foreground mt-1">
-              {new Intl.NumberFormat('fr-FR').format(PRICE_PRO).replace(/\u202F/g, '\u00A0')} <span className="text-sm font-normal text-muted-foreground">FCFA/mois</span>
-            </p>
+            {!ios && (
+              <p className="text-2xl font-black text-foreground mt-1">
+                {new Intl.NumberFormat('fr-FR').format(PRICE_PRO).replace(/\u202F/g, '\u00A0')} <span className="text-sm font-normal text-muted-foreground">FCFA/mois</span>
+              </p>
+            )}
           </div>
           <ul className="space-y-2 text-sm">
             <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Clients illimités</li>
@@ -139,7 +144,7 @@ export default function SubscriptionPage() {
             <div className="pt-2">
               <span className="text-xs font-semibold text-primary">Plan actuel</span>
             </div>
-          ) : (
+          ) : ios ? null : (
             <div className="pt-2">
               {pendingRequest ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -159,7 +164,7 @@ export default function SubscriptionPage() {
       </div>
 
       {/* Payment instructions */}
-      {!isPromo && (
+      {!isPromo && !ios && (
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
           <h3 className="font-bold text-foreground flex items-center gap-2">
             <Send className="w-4 h-4 text-primary" /> Comment payer
@@ -182,7 +187,7 @@ export default function SubscriptionPage() {
       )}
 
       {/* Request history */}
-      {requests.length > 0 && (
+      {requests.length > 0 && !ios && (
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
           <h3 className="font-bold text-foreground">Historique des demandes</h3>
           <div className="space-y-2">

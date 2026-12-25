@@ -1,4 +1,5 @@
 import { csvCell } from './csvSafe';
+import { enregistrerFichier } from '@/lib/native';
 
 /**
  * Export data to CSV and trigger download
@@ -11,10 +12,5 @@ export function exportCsv(filename: string, headers: string[], rows: string[][])
   ].join('\n');
 
   const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${filename}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  void enregistrerFichier(blob, `${filename}.csv`);
 }

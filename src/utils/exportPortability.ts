@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { csvCell } from './csvSafe';
+import { enregistrerFichier } from '@/lib/native';
 
 function toCsv(headers: string[], rows: (string | number | null | undefined)[][]) {
   const esc = csvCell;
@@ -69,10 +70,5 @@ export async function exportPortabilityZip(data: PortabilityData, companyName = 
   );
 
   const blob = await zip.generateAsync({ type: 'blob' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `export-donnees-${stamp}.zip`;
-  a.click();
-  URL.revokeObjectURL(url);
+  await enregistrerFichier(blob, `export-donnees-${stamp}.zip`);
 }
