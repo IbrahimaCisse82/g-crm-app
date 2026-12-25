@@ -59,7 +59,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-bold text-foreground mb-2">5. Durée de conservation</h2>
-            <p>Les données sont conservées pendant toute la durée d'utilisation du Service et pendant une durée de 12 mois après la suppression du compte, sauf obligation légale imposant une durée différente.</p>
+            <p>Les données sont conservées pendant toute la durée d'utilisation du Service. 30 jours après une demande de suppression du compte, les informations personnelles de profil (nom, téléphone, adresse, photo) sont effacées et l'accès est fermé. Les factures, reçus et avoirs émis, et les données nécessaires à leur justification, sont conservés 10 ans à compter de leur émission (obligations comptables et fiscales). Voir la page <a href="/suppression-compte" className="text-primary hover:underline">Supprimer votre compte</a>.</p>
           </section>
 
           <section>

@@ -18,11 +18,11 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "pwa-icon-192.png", "pwa-icon-512.png"],
+      includeAssets: ["favicon.ico", "pwa-icon-192.png", "pwa-icon-512.png", "pwa-maskable-192.png", "pwa-maskable-512.png"],
       manifest: {
         name: "G-CRM — Gestion commerciale",
         short_name: "G-CRM",
-        description: "Gestion commerciale GROW HUB — Factures, Devis, Trésorerie Mobile Money",
+        description: "Devis, factures conformes, encaissements Wave, Orange Money et banque, trésorerie et TVA pour les TPE et PME d’Afrique de l’Ouest.",
         theme_color: "#009e7f",
         background_color: "#0a0f0d",
         display: "standalone",
@@ -39,12 +39,17 @@ export default defineConfig(({ mode }) => ({
             sizes: "512x512",
             type: "image/png",
           },
-          {
-            src: "pwa-icon-512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "any maskable",
-          },
+          // Icônes adaptables Android : fond plein, le « G » reste dans la zone sûre (pas de recadrage)
+          { src: "pwa-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: "pwa-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+        // Captures affichées par Android à l'installation (et reprises par les outils de paquet Google Play)
+        screenshots: [
+          { src: "screenshots/telephone-1-tableau-de-bord.webp", sizes: "1080x1920", type: "image/webp", form_factor: "narrow", label: "L'accueil : les chiffres du jour et six gros boutons" },
+          { src: "screenshots/telephone-2-facture-nouvelle.webp", sizes: "1080x1920", type: "image/webp", form_factor: "narrow", label: "Une facture conforme en deux minutes" },
+          { src: "screenshots/telephone-4-tresorerie.webp", sizes: "1080x1920", type: "image/webp", form_factor: "narrow", label: "Votre argent, compte par compte" },
+          { src: "screenshots/tablette-1-tableau-de-bord.webp", sizes: "1920x1200", type: "image/webp", form_factor: "wide", label: "Le tableau de bord sur tablette et ordinateur" },
+          { src: "screenshots/tablette-3-tresorerie.webp", sizes: "1920x1200", type: "image/webp", form_factor: "wide", label: "Caisse, Mobile Money et comptes bancaires" },
         ],
         id: "/",
         lang: "fr",

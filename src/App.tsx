@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { Navigate } from 'react-router-dom';
 import { PWAInstallBanner } from '@/components/PWAInstallBanner';
+import { CompteFermeGate } from '@/components/CompteFerme';
 import PwaUpdater from '@/components/PwaUpdater';
 import { AppProvider } from '@/context/AppContext';
 import { useInactivityTimer, clearLockFlag } from '@/hooks/useInactivityTimer';
@@ -18,6 +19,7 @@ const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const CGUPage = lazy(() => import('@/pages/CGUPage'));
 const ModulePage = lazy(() => import('@/pages/ModulePage'));
+const AccountDeletionPage = lazy(() => import('@/pages/AccountDeletionPage'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
 const DataProtectionPage = lazy(() => import('@/pages/DataProtectionPage'));
 const AppLayout = lazy(() => import('@/components/layout/AppLayout'));
@@ -78,6 +80,7 @@ function AppContent() {
         <Routes>
           <Route path="/landing" element={<LandingPage />} />
           <Route path="/modules/:slug" element={<ModulePage />} />
+          <Route path="/suppression-compte" element={<AccountDeletionPage />} />
           <Route path="/fonctionnement/:slug" element={<ModulePage kind="etape" />} />
           <Route path="/cgu" element={<CGUPage />} />
           <Route path="/confidentialite" element={<PrivacyPage />} />
@@ -97,6 +100,7 @@ function AppContent() {
   }
 
   return (
+    <CompteFermeGate>
     <AppProvider>
       <OnboardingWizard />
       <Suspense fallback={<PageLoader />}>
@@ -127,6 +131,7 @@ function AppContent() {
         </AppLayout>
       </Suspense>
     </AppProvider>
+    </CompteFermeGate>
   );
 }
 

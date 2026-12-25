@@ -65,7 +65,7 @@ export default function DataProtectionPage() {
 
           <section>
             <h2 className="text-lg font-bold text-foreground mb-2">7. Suppression des données</h2>
-            <p>À la suppression de votre compte, vos données personnelles et commerciales seront définitivement supprimées dans un délai de 30 jours. Certaines données pourront être conservées pour des durées plus longues en cas d'obligation légale (comptabilité, fiscalité).</p>
+            <p>30 jours après une demande de suppression du compte, les informations personnelles de profil (nom, téléphone, adresse, photo) sont effacées et l'accès au compte est fermé. Les factures, reçus et avoirs émis, ainsi que les données nécessaires à leur justification, sont conservés 10 ans à compter de leur émission pour respecter les obligations comptables et fiscales. La marche à suivre est décrite sur la page <a href="/suppression-compte" className="text-primary hover:underline">Supprimer votre compte</a>.</p>
           </section>
 
           <section>
