@@ -33,9 +33,11 @@ export function Panel({ title, actions, children, subtitle }: { title: ReactNode
 
 export function Kpi({ label, value, tone = 'default', hint }: { label: string; value: ReactNode; tone?: 'default' | 'success' | 'danger' | 'warning'; hint?: ReactNode }) {
   const color = tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-accent' : 'text-foreground';
+  // Un montant long (« 12 602 500 FCFA ») passe en plus petit plutôt que d'être coupé
+  const long = typeof value === 'string' && value.length > 13;
   return (
     <div className="bg-card border border-border rounded-xl p-3 lg:p-4 shadow-card min-w-0">
-      <div className={`font-black text-base lg:text-lg truncate ${color}`}>{value}</div>
+      <div className={`font-black tabular-nums truncate ${long ? 'text-sm lg:text-base' : 'text-base lg:text-lg'} ${color}`} title={typeof value === 'string' ? value : undefined}>{value}</div>
       <div className="text-[11px] text-muted-foreground">{label}</div>
       {hint && <div className="text-[10.5px] text-muted-foreground mt-0.5">{hint}</div>}
     </div>

@@ -64,7 +64,7 @@ export default function InvoicesPage() {
   // Aperçu PDF ouvert par défaut sur grand écran seulement (sur téléphone il rallongeait le formulaire)
   // Champs avancés repliés : ouverts d'office s'ils sont déjà remplis
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [showPreview, setShowPreview] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
+  const [showPreview, setShowPreview] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1280);
 
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(defaultForm);

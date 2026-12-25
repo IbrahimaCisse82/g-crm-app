@@ -100,7 +100,7 @@ export default function Dashboard() {
   if (isLoading) {
     return (
       <div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3.5 mb-5">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 lg:gap-3.5 mb-5">
           {[1,2,3,4].map(i => <CardSkeleton key={i} />)}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
@@ -116,7 +116,7 @@ export default function Dashboard() {
       <AccueilActions />
       <h2 className="mb-2.5 text-base lg:text-lg font-bold">Vos chiffres en détail</h2>
       {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3.5 mb-5">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 lg:gap-3.5 mb-5">
         <StatCard icon={Users} value={String(actifs)} label="Clients actifs" />
         <StatCard icon={Coins} value={fmt(totR)} label="Recettes totales" />
         <StatCard icon={FileText} value={String(factures.data.length)} label="Factures" sub={`Non soldées : ${pen}`} />
