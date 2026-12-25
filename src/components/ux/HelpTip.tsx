@@ -24,7 +24,7 @@ export function HelpTip({ term }: { term: keyof typeof GLOSSAIRE }) {
         <button
           type="button"
           aria-label={`Aide : ${g.titre}`}
-          className="inline-flex h-6 w-6 -my-1 items-center justify-center rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10 align-middle normal-case"
+          className="relative inline-flex h-6 w-6 shrink-0 -my-1 items-center justify-center rounded-full after:absolute after:-inset-2.5 after:content-[''] text-muted-foreground hover:text-primary hover:bg-primary/10 align-middle normal-case"
         >
           <HelpCircle className="h-3.5 w-3.5" />
         </button>

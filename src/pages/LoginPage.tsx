@@ -184,15 +184,17 @@ export default function LoginPage() {
                   onKeyDown={e => e.key === 'Enter' && handleLogin()}
                 />
                 <button
+                  type="button"
                   onClick={() => setShowPw(!showPw)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showPw ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPw ? '🙈' : '👁️'}
                 </button>
               </div>
             </div>
             <div className="flex justify-end mb-4">
-              <Link to="/forgot-password" className="text-xs text-primary font-semibold hover:underline">
+              <Link to="/forgot-password" className="inline-block py-2 -my-2 text-xs text-primary font-semibold hover:underline">
                 Mot de passe oublié ?
               </Link>
             </div>

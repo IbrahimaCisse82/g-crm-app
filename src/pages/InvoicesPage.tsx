@@ -378,8 +378,8 @@ export default function InvoicesPage() {
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all lg:hidden">＋ Nouvelle</button>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
-            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none basis-full sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
-            <select className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans flex-1 min-w-0 sm:flex-none" value={statFilter} onChange={e => setStatFilter(e.target.value)}>
+            <input className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2.5 text-xs text-foreground outline-none order-1 sm:order-none basis-[calc(100%-3rem)] sm:basis-auto flex-1 min-w-0 sm:min-w-[140px] sm:max-w-[240px] font-sans placeholder:text-muted-foreground focus:border-primary focus:ring-[3px] focus:ring-primary/10" placeholder="N°, client..." value={search} onChange={e => setSearch(e.target.value)} />
+            <select className="bg-background border-[1.5px] border-border rounded-lg py-1.5 px-2 text-xs text-foreground outline-none font-sans order-3 sm:order-none flex-1 min-w-0 sm:flex-none" value={statFilter} onChange={e => setStatFilter(e.target.value)}>
               <option value="">Tous statuts</option>
               <option>Payée</option>
               <option>Partielle</option>
@@ -387,8 +387,8 @@ export default function InvoicesPage() {
               <option>En retard</option>
               <option>Annulée</option>
             </select>
-            <DateFilter month={month} setMonth={setMonth} availableMonths={availableMonths} />
-            <button onClick={handleExport} className="bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
+            <DateFilter month={month} setMonth={setMonth} availableMonths={availableMonths} className="order-3 sm:order-none" />
+            <button onClick={handleExport} className="order-2 sm:order-none shrink-0 bg-background border-[1.5px] border-border text-muted-foreground py-1.5 px-2.5 rounded-lg text-xs font-bold hover:border-primary hover:text-primary transition-all" title="Exporter CSV"><Download className="h-3.5 w-3.5" /></button>
             <button onClick={openNew} className="gradient-primary text-primary-foreground border-none py-1.5 px-3 rounded-lg text-xs font-bold shadow-primary hover:-translate-y-px transition-all hidden lg:inline-flex">＋ Nouvelle</button>
           </div>
         </div>
@@ -490,7 +490,11 @@ export default function InvoicesPage() {
               </div>
               <div className="flex flex-col gap-1.5 mb-3">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Montant du paiement *</label>
-                <input type="number" min="1" max={montantDu(payTarget) - (payTarget.montant_regle || 0)} className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={payAmount} onChange={e => setPayAmount(e.target.value)} />
+                <input type="number" min="1" max={montantDu(payTarget) - (payTarget.montant_regle || 0)} className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={payAmount} onChange={e => setPayAmount(e.target.value)} inputMode="numeric" aria-describedby="pay-amount-lisible" />
+                {/* Le montant saisi, écrit avec ses espaces : 242 800 se relit mieux que 242800 */}
+                <span id="pay-amount-lisible" className="text-xs text-muted-foreground" aria-live="polite">
+                  {Number(payAmount) > 0 ? <>Soit <strong className="text-foreground tabular-nums">{fmt(Number(payAmount))}</strong></> : '\u00A0'}
+                </span>
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Mode de paiement</label>
