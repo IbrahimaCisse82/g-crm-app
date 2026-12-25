@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Crown } from 'lucide-react';
+import { isIosApp } from '@/lib/native';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 interface UpgradePromptProps {
@@ -17,7 +18,7 @@ export function UpgradePrompt({ open, onClose, feature }: UpgradePromptProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Crown className="w-5 h-5 text-primary" />
-            Passez à Pro
+            {isIosApp() ? 'Réservé au plan Pro' : 'Passez à Pro'}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
@@ -36,14 +37,14 @@ export function UpgradePrompt({ open, onClose, feature }: UpgradePromptProps) {
         </div>
         <DialogFooter>
           <button onClick={onClose} className="px-4 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:bg-accent transition-colors">
-            Plus tard
+            {isIosApp() ? 'Compris' : 'Plus tard'}
           </button>
-          <button
+          {!isIosApp() && <button
             onClick={() => { onClose(); navigate('/abonnement'); }}
             className="px-4 py-2 text-sm rounded-lg gradient-primary text-primary-foreground font-semibold hover:opacity-90 transition-opacity"
           >
             Voir les plans
-          </button>
+          </button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

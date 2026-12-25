@@ -61,7 +61,7 @@ export default function AppSidebar() {
         onClick={() => setSidebarOpen(false)}
       />
 
-      <aside className={`w-[280px] lg:w-[252px] h-[100dvh] bg-sidebar fixed top-0 left-0 z-[45] border-r border-sidebar-border flex flex-col transition-transform duration-300 shadow-lg lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`w-[280px] lg:w-[252px] h-[100dvh] bg-sidebar fixed top-0 left-0 z-[45] border-r border-sidebar-border flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 shadow-lg lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="h-[60px] flex items-center gap-2.5 px-4 border-b border-sidebar-border shrink-0">
           <div className="w-[34px] h-[34px] rounded-[9px] gradient-primary flex items-center justify-center font-black text-[15px] text-primary-foreground shrink-0 shadow-primary animate-[logoPulse_3s_ease-in-out_infinite]">
             G

@@ -1,3 +1,5 @@
+import { isNativeApp } from '@/lib/native';
+
 /**
  * Dernier compte ouvert sur cet appareil (comme les applications mobiles) :
  * l'écran de reconnexion propose ce compte et, s'il est configuré, la connexion par empreinte / Face ID.
@@ -33,6 +35,7 @@ export function clearLastAccount() {
 
 /** Application installée sur l'écran d'accueil (PWA) */
 export const isStandalone = () => {
+  if (isNativeApp()) return true; // application App Store : pas de page d'accueil commerciale
   try { return window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true; }
   catch { return false; }
 };

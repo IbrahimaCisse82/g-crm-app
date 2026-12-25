@@ -10,6 +10,7 @@ import {
   hasRegisteredBiometric,
   isPlatformAuthenticatorAvailable,
 } from '@/lib/webauthn';
+import { isNativeApp } from '@/lib/native';
 import { clearLastAccount } from '@/lib/lastAccount';
 import { clearLockFlag } from '@/hooks/useInactivityTimer';
 
@@ -69,7 +70,9 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
     } catch (err: any) {
       if (err?.name === 'NotAllowedError') {
         // Annulée, expirée, ou aucune empreinte enregistrée dans CE navigateur
-        toast.error("Empreinte non reconnue sur ce navigateur. Saisissez votre mot de passe (vous pourrez activer l'empreinte ici ensuite).");
+        toast.error(isNativeApp()
+          ? 'Face ID annulé ou non reconnu. Réessayez ou saisissez votre mot de passe.'
+          : "Empreinte non reconnue sur ce navigateur. Saisissez votre mot de passe (vous pourrez activer l'empreinte ici ensuite).");
         (document.querySelector('input[type="password"]') as HTMLInputElement | null)?.focus();
       } else {
         toast.error(err?.message || 'Authentification biométrique échouée');
@@ -144,7 +147,7 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
             onClick={handleBiometricUnlock}
             className="w-full h-12 gradient-primary rounded-xl text-primary-foreground text-[15px] font-bold shadow-primary flex items-center justify-center gap-2"
           >
-            <Fingerprint className="w-5 h-5 shrink-0" /> <span className="truncate">Empreinte / Face ID</span>
+            <Fingerprint className="w-5 h-5 shrink-0" /> <span className="truncate">{isNativeApp() ? 'Face ID' : 'Empreinte / Face ID'}</span>
           </button>
         )}
         {canBio && <div className="text-xs text-muted-foreground -my-2">ou avec votre mot de passe</div>}

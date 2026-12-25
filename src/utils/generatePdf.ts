@@ -3,6 +3,7 @@ import html2canvas from 'html2canvas';
 import { formatDate } from '@/lib/formatDate';
 import { toast } from 'sonner';
 import { resolveCountry, penalitesPourPays, montantEnLettres } from '@/lib/fiscal';
+import { enregistrerFichier, isNativeApp, partagerFichierNatif } from '@/lib/native';
 
 interface PdfArticle {
   nom: string;
@@ -428,19 +429,18 @@ export function pdfFileName(data: PdfData) {
 }
 
 function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  // Navigateur : téléchargement ; application iPhone : feuille de partage (Fichiers, WhatsApp, Imprimer…)
+  void enregistrerFichier(blob, filename);
 }
 
 /** Ouvre la version HTML pour impression navigateur (dernier recours). */
 export function printPdfHtml(data: PdfData) {
   const blob = new Blob([generatePdfHtml(data)], { type: 'text/html' });
+  if (isNativeApp()) {
+    // iPhone : pas de fenêtre d'impression, la feuille de partage propose « Imprimer »
+    void partagerFichierNatif(blob, pdfFileName(data).replace(/\.pdf$/, '.html'));
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const win = window.open(url, '_blank');
   if (win) win.onload = () => setTimeout(() => win.print(), 300);

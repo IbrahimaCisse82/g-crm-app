@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { isNativeApp, partagerFichierNatif, vibrerSucces } from '@/lib/native';
 import { generatePdfBlob, generatePdfBlobServer, pdfFileName, assertPdfExportAllowed, type PdfData } from './generatePdf';
 
 interface ShareDocData {
@@ -36,6 +37,22 @@ export async function shareDocument(data: ShareDocData) {
       // Si aucune génération n'aboutit, on partage le texte seul
       console.warn('PDF generation failed, sharing text only');
     }
+  }
+
+  // Application iPhone : feuille de partage native, le PDF part en pièce jointe (WhatsApp, Mail, AirDrop…)
+  if (isNativeApp()) {
+    try {
+      let partage = true;
+      if (files?.[0]) partage = await partagerFichierNatif(files[0], files[0].name, { title, text });
+      else {
+        const { Share } = await import('@capacitor/share');
+        await Share.share({ title, text, dialogTitle: title });
+      }
+      if (partage) void vibrerSucces();
+    } catch (e: unknown) {
+      if (!/cancel/i.test(String((e as Error)?.message || e))) await copyToClipboard(text);
+    }
+    return;
   }
 
   const canShare = typeof navigator.share === 'function';

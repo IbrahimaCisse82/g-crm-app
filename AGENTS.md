@@ -1,2 +1,3 @@
 
 - Account deletion: soft request via RPC `request_account_deletion`/`cancel_account_deletion` on profiles; after 30 days `close_expired_accounts()` anonymises the profile only — fiscal documents are kept 10 years (legal retention).
+- iOS app (App Store): Capacitor 9 project in `ios/` (SPM), bundle id `com.growhubsenegal.gcrm`, web build embedded (`webDir: dist`). Native bridge in `src/lib/native.ts` (share sheet for files, haptics, status bar), Face ID in `src/lib/webauthn.ts` (native branch, lock screen only), local due-date reminders in `src/lib/rappelsNatifs.ts`. On iOS the Pro price/payment is hidden (Apple 3.1.1). CLI needs Node ≥ 24. CI: `.github/workflows/ios-build-check.yml` (unsigned) and `ios-testflight.yml` (manual, needs ASC API key secrets).

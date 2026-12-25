@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/errors';
+import { enregistrerFichier } from '@/lib/native';
 
 type RequestRow = {
   id: string;
@@ -408,10 +409,7 @@ function downloadCSV(filename: string, rows: (string | number)[][]) {
     r.map(csvCell).join(';')
   ).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  void enregistrerFichier(blob, filename);
 }
 
 /* ------------------------- Dashboard ------------------------- */
