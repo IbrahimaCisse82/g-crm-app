@@ -562,8 +562,9 @@ export default function InvoicesPage() {
               {articles.map((a, i) => {
                 const lineRate = a.tva_pct ?? tva;
                 return (
-                <div key={i} className="mb-2 rounded-lg border border-border p-2.5 lg:border-0 lg:p-0 flex flex-col lg:flex-row gap-2 lg:items-end">
-                  <div className="lg:flex-1 min-w-0">
+                <div key={i} className="mb-2 rounded-lg border border-border p-2.5 lg:border-0 lg:p-0 flex flex-col lg:flex-row lg:flex-wrap gap-2 lg:items-end">
+                  {/* À côté de l'aperçu PDF, la désignation prend toute la ligne pour rester lisible */}
+                  <div className={`${showPreview ? 'lg:basis-full' : 'lg:flex-1'} min-w-0`}>
                     <ArticlePicker value={a.nom} onChange={v => updateArticle(i, 'nom', v)} onPick={p => selectProduct(i, p.id)}
                       items={produits.data as never} fmt={fmt}
                       placeholder={activiteOf(entreprise.data) === 'produits' ? 'Produit : tapez pour chercher…' : activiteOf(entreprise.data) === 'services' ? 'Prestation : tapez pour chercher…' : 'Produit ou prestation : tapez pour chercher…'} />
@@ -595,7 +596,7 @@ export default function InvoicesPage() {
                     </label>
                     )}
                   </div>
-                  <div className="flex items-center justify-between lg:justify-end gap-2">
+                  <div className="flex items-center justify-between lg:justify-end lg:ml-auto gap-2">
                     <span className="text-sm lg:text-xs font-bold text-foreground lg:w-24 text-right">{fmt(a.quantite * a.prix_unitaire)} {fo.tva && <span className="text-[11px] lg:text-[9px] font-normal text-muted-foreground">HT</span>}</span>
                     {articles.length > 1 && <button type="button" onClick={() => removeArticleLine(i)} aria-label="Retirer la ligne" className="text-destructive text-sm w-10 h-10 lg:w-auto lg:h-auto lg:px-1 rounded-lg border border-border lg:border-0">✕</button>}
                   </div>
