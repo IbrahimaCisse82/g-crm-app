@@ -8,7 +8,8 @@ import { toast } from 'sonner';
 
 export default function LoginPage() {
   const { signIn, signUp } = useAuth();
-  const [tab, setTab] = useState<'login' | 'signup'>('login');
+  // « Créer mon compte » depuis la page d'accueil ouvre directement l'onglet d'inscription
+  const [tab, setTab] = useState<'login' | 'signup'>(() => (new URLSearchParams(window.location.search).get('signup') === '1' ? 'signup' : 'login'));
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [showPw, setShowPw] = useState(false);
