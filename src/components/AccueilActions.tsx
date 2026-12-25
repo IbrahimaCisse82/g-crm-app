@@ -51,8 +51,8 @@ export default function AccueilActions() {
   const allerQuiMeDoit = () => navigate(mods.has('relances') ? '/relances' : '/factures');
 
   const actions: Action[] = [
-    { id: 'facture', label: 'Faire une facture', Icon: FilePlus2, tone: 'gradient-primary text-primary-foreground shadow-primary', onClick: () => navigate('/factures?nouveau=1') },
     { id: 'devis', label: 'Faire un devis', Icon: ClipboardList, tone: 'bg-violet-600 text-white', onClick: () => navigate('/devis?nouveau=1') },
+    { id: 'facture', label: 'Faire une facture', Icon: FilePlus2, tone: 'gradient-primary text-primary-foreground shadow-primary', onClick: () => navigate('/factures?nouveau=1') },
     { id: 'recu', label: 'J’ai reçu de l’argent', Icon: HandCoins, tone: 'bg-green-600 text-white', onClick: () => { setQ(''); setRecuOpen(true); } },
     ...(mods.has('depenses') || mods.has('tresorerie')
       ? [{ id: 'depense', label: 'J’ai dépensé', Icon: ShoppingCart, tone: 'bg-amber-500 text-white', onClick: () => navigate(mods.has('depenses') ? '/depenses?nouveau=1' : '/journal?nouveau=1') }]
