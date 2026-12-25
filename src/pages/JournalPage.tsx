@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
 import { Trash2, Download, Save, BookOpen, ArrowDownCircle, ArrowUpCircle, Scale, Plus, Loader2, Tags, Lock } from 'lucide-react';
@@ -71,6 +72,14 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
     setForm({ libelle: '', type: depOnly ? 'Dépense' : 'Recette', montant: 0, mode_paiement: 'Espèce', categorie: '', compte: '', date_operation: new Date().toISOString().slice(0, 10), facture_id: '' });
     setShowModal(true);
   };
+
+  // Raccourci de l'accueil : ?nouveau=1 ouvre directement la saisie (dépense ici, recette dans le journal)
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('nouveau') !== '1') return;
+    params.delete('nouveau'); setParams(params, { replace: true });
+    openNew();
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (createModalTrigger > triggerRef.current) openNew();
