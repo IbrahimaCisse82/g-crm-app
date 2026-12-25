@@ -14,6 +14,7 @@ import { HelpTip } from '@/components/ux/HelpTip';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
 import { isWholeFcfa, checkDocDate } from '@/lib/validation';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
+import { CompteChoix, compteDuPaiement } from '@/components/CompteChoix';
 import { usePayment } from '@/hooks/usePayment';
 import { montantDu } from '@/lib/fiscal';
 import { downloadPdf } from '@/utils/generatePdf';
@@ -31,13 +32,14 @@ const defaultForm = {
   date_recu: new Date().toISOString().slice(0, 10),
   montant: 0,
   mode_paiement: 'Espèce',
+  compte: '',
   reference: '',
   description: '',
   notes: '',
 };
 
 export default function RecusPage() {
-  const { recus, clients, factures, entreprise, journal, cliName, fmt } = useApp();
+  const { recus, clients, factures, entreprise, journal, comptes, cliName, fmt } = useApp();
   const { submitPayment } = usePayment();
   // Factures encore à encaisser (reste dû > 0)
   const resteDu = (f: typeof factures.data[0]) => Math.max(0, Math.round(montantDu(f) - (f.montant_regle || 0)));
@@ -74,11 +76,13 @@ export default function RecusPage() {
       if (fac.client_id && fac.client_id !== form.client_id) { fieldError('Facture', `${fac.numero} appartient à un autre client`); return; }
       if (Number(form.montant) > resteDu(fac)) { fieldError('Montant', `Il reste ${fmt(resteDu(fac))} à encaisser sur ${fac.numero}`); return; }
     }
+    const { compte, manquant } = compteDuPaiement(comptes.data, form.mode_paiement, form.compte);
+    if (manquant) { fieldError(form.mode_paiement === 'Virement' || form.mode_paiement === 'Chèque' ? 'Compte bancaire' : `Compte ${form.mode_paiement}`, 'Choisissez le compte qui reçoit le paiement'); return; }
     setSaving(true);
     try {
       if (fac) {
         // Encaissement d'une facture : paiement + écriture au journal + reçu, en une seule action
-        const res = await submitPayment({ factureId: fac.id, amount: Number(form.montant), mode_paiement: form.mode_paiement, date_operation: form.date_recu, reference: form.reference });
+        const res = await submitPayment({ factureId: fac.id, amount: Number(form.montant), mode_paiement: form.mode_paiement, date_operation: form.date_recu, reference: form.reference, compte });
         toast.success(`${fmt(Number(form.montant))} encaissés sur ${fac.numero}${res.recuNumero ? ` — reçu ${res.recuNumero} émis` : ''}`);
       } else {
         // Encaissement sans facture (acompte, vente au comptoir) : reçu + recette dans la trésorerie
@@ -98,7 +102,7 @@ export default function RecusPage() {
           type: 'Recette',
           montant: Number(form.montant),
           mode_paiement: form.mode_paiement,
-          compte: '',
+          compte: compte || '',
           date_operation: form.date_recu,
           categorie: 'Encaissement divers',
           facture_id: null,
@@ -268,10 +272,11 @@ export default function RecusPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Mode</label>
-              <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.mode_paiement} onChange={e => setForm({ ...form, mode_paiement: e.target.value })}>
+              <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.mode_paiement} onChange={e => setForm({ ...form, mode_paiement: e.target.value, compte: '' })}>
                 {PAYMENT_MODES.map(m => <option key={m}>{m}</option>)}
               </select>
             </div>
+            <div className="sm:col-span-2 empty:hidden"><CompteChoix comptes={comptes.data} mode={form.mode_paiement} value={form.compte} onChange={v => setForm({ ...form, compte: v })} id="recu-compte" /></div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Référence transaction</label>
               <input className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm focus:border-primary" value={form.reference} onChange={e => setForm({ ...form, reference: e.target.value })} />

@@ -48,8 +48,8 @@ export function useFacturesAchat() {
   const add = async (row: Record<string, unknown>) => { await t.add(row); stock(); };
   const update = async (id: string, row: Record<string, unknown>) => { await t.update(id, row); stock(); };
   const archive = async (id: string) => { await t.archive(id); stock(); };
-  const pay = async (id: string, amount: number, mode: string, date: string) => {
-    const { error } = await supabase.rpc('record_purchase_payment' as never, { _facture_achat_id: id, _amount: amount, _mode: mode, _date: date } as never);
+  const pay = async (id: string, amount: number, mode: string, date: string, compte?: string) => {
+    const { error } = await supabase.rpc('record_purchase_payment' as never, { _facture_achat_id: id, _amount: amount, _mode: mode, _date: date, ...(compte ? { _compte: compte } : {}) } as never);
     if (error) throw error;
     t.refresh();
     qc.invalidateQueries({ queryKey: ['journal'] });

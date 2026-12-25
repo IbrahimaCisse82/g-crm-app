@@ -17,6 +17,7 @@ import { fieldError, clearFieldErrors } from '@/lib/fieldError';
 import { checkDocDate, maxDate, todayISO, lineError, echeanceParDefaut, stockShortage } from '@/lib/validation';
 import { downloadPdf, type PdfData } from '@/utils/generatePdf';
 import { PdfPreview } from '@/components/PdfPreview';
+import { CompteChoix, compteDuPaiement } from '@/components/CompteChoix';
 import { RowActions, type RowAction } from '@/components/ux/RowActions';
 
 import { shareDocument } from '@/utils/shareDocument';
@@ -51,7 +52,8 @@ const defaultForm = {
 };
 
 export default function InvoicesPage() {
-  const { factures, clients, produits, entreprise, journal, avoirs, cliName, fmt, createModalTrigger, subscription } = useApp();
+  const { factures, clients, produits, entreprise, journal, avoirs, comptes, cliName, fmt, createModalTrigger, subscription } = useApp();
+  const [payCompte, setPayCompte] = useState('');
   const signature = useSignature();
   // Une facture émise qui a reçu un paiement ou un avoir ne se modifie plus : on la corrige par un avoir.
   const isLocked = (f: typeof factures.data[0]) => (f.montant_regle || 0) > 0 || avoirs.data.some(a => a.facture_id === f.id) || f.statut === 'Payée';
@@ -322,6 +324,7 @@ export default function InvoicesPage() {
     setPayTarget(f);
     setPayAmount(String(Math.max(0, Math.round(montantDu(f) - (f.montant_regle || 0)))));
     setPayMode(f.mode_paiement || 'Espèce');
+    setPayCompte('');
   };
 
   // Raccourcis de l'accueil : ?nouveau=1 ouvre une facture vierge, ?encaisser=<id> ouvre l'encaissement
@@ -349,9 +352,11 @@ export default function InvoicesPage() {
     const reste = Math.max(0, Math.round(montantDu(payTarget) - (payTarget.montant_regle || 0)));
     if (!Number.isInteger(amount) || amount < 1) { fieldError('Montant du paiement', 'Saisissez un montant entier en FCFA (au moins 1)'); return; }
     if (amount > reste) { fieldError('Montant du paiement', `Il ne reste que ${fmt(reste)} à encaisser`); return; }
+    const { compte, manquant } = compteDuPaiement(comptes.data, payMode, payCompte);
+    if (manquant) { fieldError(payMode === 'Virement' || payMode === 'Chèque' ? 'Compte bancaire' : `Compte ${payMode}`, 'Choisissez le compte qui reçoit le paiement'); return; }
     setSaving(true);
     try {
-      const result = await processPayment({ factureId: payTarget.id, amount, mode_paiement: payMode });
+      const result = await processPayment({ factureId: payTarget.id, amount, mode_paiement: payMode, compte });
       toast.success(`${result.isFullyPaid ? 'Facture entièrement payée' : `Paiement partiel de ${fmt(amount)} enregistré`}${result.recuNumero ? ` — reçu ${result.recuNumero} émis` : ''}`);
       setPayTarget(null);
     } catch (e: unknown) {
@@ -498,10 +503,11 @@ export default function InvoicesPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Mode de paiement</label>
-                <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={payMode} onChange={e => setPayMode(e.target.value)}>
+                <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={payMode} onChange={e => { setPayMode(e.target.value); setPayCompte(''); }}>
                   {PAYMENT_MODES.map(m => <option key={m}>{m}</option>)}
                 </select>
               </div>
+              <div className="mt-3 empty:hidden"><CompteChoix comptes={comptes.data} mode={payMode} value={payCompte} onChange={setPayCompte} id="facture-compte" /></div>
             </div>
           )}
           <DialogFooter>

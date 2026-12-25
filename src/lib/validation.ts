@@ -81,12 +81,26 @@ export const MODES_MOBILE_MONEY = ['Wave', 'Orange Money', 'Yas Money', 'Free Mo
 
 /** Disponible sur le support de paiement d'une dépense (caisse, banque ou Mobile Money). */
 export function soldeDisponible(
-  t: { caisse: { solde: number }; banque: { solde: number }; mobileMoney: number },
+  t: { caisse: { solde: number }; banque: { solde: number }; banqueTotal?: number; mobileMoney: number },
   mode: string,
 ): { solde: number; support: string } {
   if (mode === 'Espèce') return { solde: t.caisse.solde, support: 'la caisse' };
-  if (mode === 'Virement' || mode === 'Chèque') return { solde: t.banque.solde, support: 'la banque' };
+  if (mode === 'Virement' || mode === 'Chèque') return { solde: t.banqueTotal ?? t.banque.solde, support: 'la banque' };
   return { solde: t.mobileMoney, support: 'Mobile Money' };
+}
+
+/** Disponible sur le compte choisi (« Banque numéro »), ou à défaut sur le support du mode de paiement. */
+export function soldeDuCompte(
+  t: { caisse: { solde: number }; banque: { solde: number }; banqueTotal?: number; mobileMoney: number;
+       comptes?: { mm: { operateur: string; numero: string }; sol: number }[]; banques?: { mm: { operateur: string; numero: string }; sol: number }[] },
+  mode: string,
+  compte?: string,
+): { solde: number; support: string } {
+  if (compte) {
+    const c = [...(t.banques ?? []), ...(t.comptes ?? [])].find(x => `${x.mm.operateur} ${x.mm.numero}`.trim() === compte);
+    if (c) return { solde: c.sol, support: `le compte ${c.mm.operateur}` };
+  }
+  return soldeDisponible(t, mode);
 }
 
 /** Deux numéros identiques une fois les espaces, points et tirets retirés. */
