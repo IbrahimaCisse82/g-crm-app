@@ -216,6 +216,7 @@ export type Database = {
           operateur: string
           solde: number
           titulaire: string
+          type_compte: string
           updated_at: string
           user_id: string
         }
@@ -228,6 +229,7 @@ export type Database = {
           operateur: string
           solde?: number
           titulaire?: string
+          type_compte?: string
           updated_at?: string
           user_id: string
         }
@@ -239,6 +241,7 @@ export type Database = {
           operateur?: string
           solde?: number
           titulaire?: string
+          type_compte?: string
           updated_at?: string
           user_id?: string
         }

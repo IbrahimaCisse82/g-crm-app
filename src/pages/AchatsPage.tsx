@@ -10,7 +10,8 @@ import { useFournisseurs, useFacturesAchat } from '@/hooks/useModulesData';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { useApp } from '@/context/AppContext';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { checkDocDate, lineError, todayISO, isWholeFcfa, soldeDisponible, norm } from '@/lib/validation';
+import { checkDocDate, lineError, todayISO, isWholeFcfa, soldeDuCompte, norm } from '@/lib/validation';
+import { CompteChoix, compteDuPaiement } from '@/components/CompteChoix';
 import { computeDocumentTotals } from '@/lib/invoiceCalc';
 import { computeTreasury } from '@/lib/treasury';
 import { errorMessage } from '@/lib/errors';
@@ -37,7 +38,7 @@ export default function AchatsPage() {
   const [saving, setSaving] = useState(false);
   const [del, setDel] = useState<FactureAchat | null>(null);
   const [payT, setPayT] = useState<FactureAchat | null>(null);
-  const [pay, setPay] = useState({ montant: '', mode: 'Espèce', date: todayISO() });
+  const [pay, setPay] = useState({ montant: '', mode: 'Espèce', date: todayISO(), compte: '' });
 
   const fName = (id: string) => fournisseurs.data.find(f => f.id === id)?.nom || '—';
   const [viewA, setViewA] = useState<FactureAchat | null>(null);
@@ -96,7 +97,7 @@ export default function AchatsPage() {
     setSaving(false);
   };
 
-  const openPay = (a: FactureAchat) => { setPayT(a); setPay({ montant: String(reste(a)), mode: 'Espèce', date: todayISO() }); };
+  const openPay = (a: FactureAchat) => { setPayT(a); setPay({ montant: String(reste(a)), mode: 'Espèce', date: todayISO(), compte: '' }); };
   const submitPay = async () => {
     if (!payT) return;
     clearFieldErrors();
@@ -105,10 +106,12 @@ export default function AchatsPage() {
     if (m > reste(payT)) return fieldError('Montant', `Il ne reste que ${fmt(reste(payT))} à payer`);
     const dErr = checkDocDate(pay.date, 'La date du paiement', { notBefore: payT.date_facture, notBeforeReason: 'date de la facture' });
     if (dErr) return fieldError('Date', dErr);
-    const { solde, support } = soldeDisponible(computeTreasury(journal.data, comptes.data), pay.mode);
+    const { compte, manquant } = compteDuPaiement(comptes.data, pay.mode, pay.compte);
+    if (manquant) return fieldError(pay.mode === 'Virement' || pay.mode === 'Chèque' ? 'Compte bancaire' : `Compte ${pay.mode}`, 'Choisissez le compte qui paie');
+    const { solde, support } = soldeDuCompte(computeTreasury(journal.data, comptes.data), pay.mode, compte);
     if (m > solde) return fieldError('Montant', `Fonds insuffisants : ${support} ne dispose que de ${fmt(Math.max(0, solde))}`);
     try {
-      await achats.pay(payT.id, m, pay.mode, pay.date);
+      await achats.pay(payT.id, m, pay.mode, pay.date, compte);
       toast.success(m >= reste(payT) ? 'Facture fournisseur entièrement payée' : `Paiement partiel de ${fmt(m)} enregistré`);
       setPayT(null);
     } catch (e: unknown) { toast.error(errorMessage(e, 'Paiement impossible')); }
@@ -217,9 +220,10 @@ export default function AchatsPage() {
             </div>
             <Field label="Montant *"><input type="number" min={1} inputMode="numeric" className={inputCls} value={pay.montant} onChange={e => setPay({ ...pay, montant: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Mode"><select className={inputCls} value={pay.mode} onChange={e => setPay({ ...pay, mode: e.target.value })}>{PAYMENT_MODES.map(m => <option key={m}>{m}</option>)}</select></Field>
+              <Field label="Mode"><select className={inputCls} value={pay.mode} onChange={e => setPay({ ...pay, mode: e.target.value, compte: '' })}>{PAYMENT_MODES.map(m => <option key={m}>{m}</option>)}</select></Field>
               <Field label="Date"><input type="date" className={inputCls} max={today} min={payT.date_facture} value={pay.date} onChange={e => setPay({ ...pay, date: e.target.value })} /></Field>
             </div>
+            <div className="empty:hidden"><CompteChoix comptes={comptes.data} mode={pay.mode} value={pay.compte} onChange={v => setPay({ ...pay, compte: v })} id="achat-compte" /></div>
             <p className="text-[11px] text-muted-foreground">Le paiement est enregistré comme dépense « Achats » au journal et réduit le solde du moyen de paiement choisi.</p>
           </div>}
           <DialogFooter>

@@ -11,6 +11,8 @@ interface PaymentParams {
   date_operation?: string;
   /** Référence de la transaction (n° Wave, chèque…) reprise sur le reçu */
   reference?: string;
+  /** Compte de trésorerie qui reçoit l'argent (libellé « Banque numéro »), si plusieurs sont possibles */
+  compte?: string;
 }
 
 export interface PaymentResult {
@@ -72,13 +74,15 @@ export function usePayment() {
     return { ...res, recuNumero };
   };
 
-  const recordPayment = async ({ factureId, amount, mode_paiement, date_operation }: PaymentParams): Promise<Omit<PaymentResult, 'recuNumero'>> => {
+  const recordPayment = async ({ factureId, amount, mode_paiement, date_operation, compte }: PaymentParams): Promise<Omit<PaymentResult, 'recuNumero'>> => {
     if (!Number.isInteger(amount) || amount < 1) throw new Error('Montant invalide : saisissez un nombre entier de FCFA (au moins 1)');
     const date = date_operation || new Date().toISOString().slice(0, 10);
 
     const { data, error } = await supabase.rpc('record_payment', {
       _facture_id: factureId, _amount: amount, _mode: mode_paiement, _date: date,
-    });
+      // Le compte n'est transmis que s'il est précisé (compatible avec l'ancienne version de la fonction)
+      ...(compte ? { _compte: compte } : {}),
+    } as never);
     if (!error) {
       refresh();
       const r = data as { numero: string; montant_regle: number; is_fully_paid: boolean };
@@ -121,6 +125,7 @@ export function usePayment() {
       categorie: 'Vente',
       date_operation: date,
       facture_id: inv.id,
+      compte: compte || null,
     });
     refresh();
     if (jErr) throw jErr;

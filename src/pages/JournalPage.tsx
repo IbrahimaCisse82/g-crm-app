@@ -13,7 +13,8 @@ import { exportCsv } from '@/utils/exportCsv';
 import { toast } from 'sonner';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { fieldError, clearFieldErrors } from '@/lib/fieldError';
-import { isWholeFcfa, checkDocDate, soldeDisponible } from '@/lib/validation';
+import { isWholeFcfa, checkDocDate, soldeDuCompte } from '@/lib/validation';
+import { CompteChoix, compteDuPaiement } from '@/components/CompteChoix';
 import { computeTreasury } from '@/lib/treasury';
 import { formatDate } from '@/lib/formatDate';
 import { JOURNAL_CATEGORIES, PAYMENT_MODES } from '@/types';
@@ -109,8 +110,10 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
     if (!isWholeFcfa(Number(form.montant))) { fieldError('Montant', 'Saisissez un montant entier en FCFA (au moins 1)'); return; }
     const dateErr = checkDocDate(form.date_operation, "La date de l'opération");
     if (dateErr) { fieldError('Date', dateErr); return; }
+    const { compte, manquant } = compteDuPaiement(comptes.data, form.mode_paiement, form.compte);
+    if (manquant) { fieldError(form.mode_paiement === 'Virement' || form.mode_paiement === 'Chèque' ? 'Compte bancaire' : `Compte ${form.mode_paiement}`, 'Choisissez le compte concerné'); return; }
     if (form.type === 'Dépense') {
-      const { solde, support } = soldeDisponible(computeTreasury(journal.data, comptes.data), form.mode_paiement);
+      const { solde, support } = soldeDuCompte(computeTreasury(journal.data, comptes.data), form.mode_paiement, compte);
       if (Number(form.montant) > solde) { fieldError('Montant', `Fonds insuffisants : ${support} ne dispose que de ${fmt(Math.max(0, solde))}`); return; }
     }
     setSaving(true);
@@ -121,6 +124,7 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
           amount: form.montant,
           mode_paiement: form.mode_paiement,
           date_operation: form.date_operation,
+          compte,
         });
       } else {
         await journal.add({
@@ -128,7 +132,7 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
           type: form.type,
           montant: form.montant,
           mode_paiement: form.mode_paiement,
-          compte: form.compte,
+          compte: compte || '',
           date_operation: form.date_operation,
           categorie: form.categorie || null,
           facture_id: null,
@@ -386,7 +390,7 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Mode paiement</label>
-                <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.mode_paiement} onChange={e => setForm({ ...form, mode_paiement: e.target.value })}>
+                <select className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.mode_paiement} onChange={e => setForm({ ...form, mode_paiement: e.target.value, compte: '' })}>
                   {PAYMENT_MODES.map(m => <option key={m}>{m}</option>)}
                 </select>
               </div>
@@ -397,10 +401,8 @@ export default function JournalPage({ mode = 'journal' }: { mode?: 'journal' | '
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Date</label>
                 <input type="date" className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.date_operation} onChange={e => setForm({ ...form, date_operation: e.target.value })} />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Compte</label>
-                <input className="bg-background border-[1.5px] border-border rounded-lg py-2.5 px-3 text-sm text-foreground outline-none font-sans focus:border-primary w-full" value={form.compte} onChange={e => setForm({ ...form, compte: e.target.value })} placeholder="Caisse, Banque..." />
-              </div>
+              {/* Le compte n'est demandé que s'il faut choisir (plusieurs banques ou plusieurs comptes du même opérateur) */}
+              <CompteChoix comptes={comptes.data} mode={form.mode_paiement} value={form.compte} onChange={v => setForm({ ...form, compte: v })} id="journal-compte" />
             </div>
 
             {/* Catégorie only for Dépense */}
