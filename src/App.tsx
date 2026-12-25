@@ -77,6 +77,7 @@ function AppContent() {
         <Routes>
           <Route path="/landing" element={<LandingPage />} />
           <Route path="/modules/:slug" element={<ModulePage />} />
+          <Route path="/fonctionnement/:slug" element={<ModulePage kind="etape" />} />
           <Route path="/cgu" element={<CGUPage />} />
           <Route path="/confidentialite" element={<PrivacyPage />} />
           <Route path="/protection-donnees" element={<DataProtectionPage />} />

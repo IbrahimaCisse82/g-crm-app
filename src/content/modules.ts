@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { FileText, Wallet, Receipt, Truck, BellRing, Package, BarChart3 } from 'lucide-react';
+import { FileText, Wallet, Receipt, Truck, BellRing, Package, BarChart3, ClipboardList, HandCoins, LayoutDashboard } from 'lucide-react';
 
 /** Capture d'écran réelle de l'application, prise avec des données fictives (public/modules/<fichier>-desktop|mobile.webp). */
 export interface Capture {
@@ -11,6 +11,8 @@ export interface Capture {
 
 export interface ModulePublic {
   slug: string;
+  /** Numéro de l'étape (pages « Comment ça marche »). */
+  numero?: string;
   icon: LucideIcon;
   titre: string;
   /** Texte court de la carte sur la page d'accueil. */
@@ -21,7 +23,7 @@ export interface ModulePublic {
   inclus: boolean;
   points: { titre: string; texte: string }[];
   captures: Capture[];
-  /** Ce que le module apporte aux autres (liens internes). */
+  /** Modules liés (liens internes vers /modules/<slug>). */
   liens: { slug: string; texte: string }[];
 }
 
@@ -190,7 +192,7 @@ export const MODULES_PUBLICS: ModulePublic[] = [
     ],
     captures: [
       { fichier: 'rapports', legende: 'Le mois de décembre : chiffre d’affaires, TVA nette, BRS, créances.', formats: ['desktop', 'mobile'] },
-      { fichier: 'tableau-de-bord', legende: 'Le tableau de bord : recettes, dépenses et répartition par mode de paiement.', formats: ['desktop', 'mobile'] },
+      { fichier: 'tableau-de-bord', legende: 'L’accueil : les chiffres du jour, puis recettes, dépenses et modes de paiement.', formats: ['desktop', 'mobile'] },
     ],
     liens: [
       { slug: 'ventes', texte: 'Les rapports partent de vos factures et avoirs.' },
@@ -200,3 +202,117 @@ export const MODULES_PUBLICS: ModulePublic[] = [
 ];
 
 export const moduleParSlug = (slug: string | undefined) => MODULES_PUBLICS.find(m => m.slug === slug);
+
+/** Les 4 étapes de « Comment ça marche » : même format de page que les modules. */
+export const ETAPES_PUBLIQUES: ModulePublic[] = [
+  {
+    slug: 'devis',
+    numero: '01',
+    icon: ClipboardList,
+    titre: 'Devis',
+    resume: 'Le client accepte : un toucher le transforme en facture, sans rien ressaisir.',
+    accroche: 'Un devis propre, prêt en deux minutes.',
+    intro:
+      'Vous choisissez le client, vous ajoutez les articles de votre catalogue : G-CRM calcule la TVA et les totaux. Quand le client accepte, le devis devient une facture d’un seul toucher.',
+    inclus: true,
+    points: [
+      { titre: 'Une saisie rapide', texte: 'Tapez quelques lettres : l’article, son prix et sa TVA se remplissent depuis votre catalogue.' },
+      { titre: 'Avec ou sans TVA', texte: 'Le régime de TVA est choisi pour chaque document, et repris tel quel sur la facture.' },
+      { titre: 'Une durée de validité', texte: '30 jours par défaut, que vous pouvez changer. Passé ce délai, le devis apparaît comme expiré.' },
+      { titre: 'Des statuts clairs', texte: 'En attente, accepté, converti en facture ou expiré : vous savez où en est chaque proposition.' },
+      { titre: 'Converti sans ressaisie', texte: 'La facture reprend le client, les lignes, les prix et la TVA du devis accepté.' },
+    ],
+    captures: [
+      { fichier: 'devis-nouveau', legende: 'Un nouveau devis : le client, puis les articles du catalogue.', formats: ['desktop', 'mobile'] },
+      { fichier: 'devis', legende: 'La liste des devis : à accepter, à convertir, ou expirés.', formats: ['desktop', 'mobile'] },
+    ],
+    liens: [
+      { slug: 'ventes', texte: 'Le devis fait partie du module Ventes, toujours inclus.' },
+    ],
+  },
+  {
+    slug: 'facture',
+    numero: '02',
+    icon: FileText,
+    titre: 'Facture',
+    resume: 'Numérotée, avec NINEA, RCCM, TVA et BRS au bon endroit. PDF signé, partagé par WhatsApp.',
+    accroche: 'Une facture conforme, sans y penser.',
+    intro:
+      'La numérotation, les mentions légales, la TVA par taux, la retenue BRS et le montant en lettres sont mis automatiquement. Vous vous occupez du client ; G-CRM s’occupe de la forme.',
+    inclus: true,
+    points: [
+      { titre: 'Une numérotation continue', texte: 'FAC-2026-00042, puis 00043 : sans trou ni doublon, comme le demande l’administration fiscale.' },
+      { titre: 'Vos mentions légales', texte: 'NINEA, RCCM, adresse et coordonnées, reprises de votre fiche entreprise sur chaque facture.' },
+      { titre: 'La TVA par taux', texte: 'Chaque ligne a son taux, et le récapitulatif par taux figure au bas de la facture.' },
+      { titre: 'La BRS sur les prestations', texte: 'La retenue à la source ne s’applique qu’aux lignes de services, et le net à payer en tient compte.' },
+      { titre: 'Signée, partagée', texte: 'Votre signature et votre en-tête sur le PDF, envoyé par WhatsApp ou imprimé.' },
+      { titre: 'Corrigée par avoir', texte: 'Une facture qui a reçu un paiement ne se modifie plus : un avoir la corrige, et tout reste tracé.' },
+    ],
+    captures: [
+      { fichier: 'facture-nouvelle', legende: 'Une nouvelle facture : client, articles, TVA et retenue calculées en direct.', formats: ['desktop', 'mobile'] },
+      { fichier: 'facture-detail', legende: 'La facture telle que votre client la reçoit, avec le récapitulatif de TVA.', formats: ['desktop'] },
+      { fichier: 'factures', legende: 'Toutes vos factures, avec ce qui reste à payer.', formats: ['mobile'] },
+    ],
+    liens: [
+      { slug: 'ventes', texte: 'Factures, avoirs et reçus forment le module Ventes.' },
+      { slug: 'relances', texte: 'Une facture en retard passe en relance.' },
+      { slug: 'stock', texte: 'La facture fait sortir les articles suivis du stock.' },
+    ],
+  },
+  {
+    slug: 'encaissement',
+    numero: '03',
+    icon: HandCoins,
+    titre: 'Encaissement',
+    resume: 'Wave, Orange Money, espèces : chaque paiement émet son reçu et entre en trésorerie.',
+    accroche: 'Chaque paiement a son reçu.',
+    intro:
+      'Le client paie en une fois ou en plusieurs : vous indiquez le montant et le moyen de paiement. Le reçu est numéroté, la facture affiche ce qui reste à payer, et la trésorerie est à jour.',
+    inclus: true,
+    points: [
+      { titre: 'Tous les moyens de paiement', texte: 'Wave, Orange Money, Yas, espèces, virement ou chèque.' },
+      { titre: 'Les paiements partiels', texte: 'La facture passe en « partielle » et affiche le reste à payer, jusqu’au dernier franc.' },
+      { titre: 'Un reçu numéroté', texte: 'Chaque paiement émet son reçu (REC-2026-00118…), à remettre ou à envoyer au client.' },
+      { titre: 'La trésorerie suit', texte: 'L’argent entre dans la caisse ou sur le compte Mobile Money qui correspond au paiement.' },
+      { titre: 'Depuis l’accueil', texte: '« J’ai reçu de l’argent », on touche le client, on vérifie le montant : c’est enregistré.' },
+    ],
+    captures: [
+      { fichier: 'encaissement', legende: 'L’encaissement : le reste à payer est proposé, vous choisissez le moyen de paiement.', formats: ['desktop', 'mobile'] },
+      { fichier: 'recus', legende: 'Les reçus émis, un par paiement.', formats: ['desktop', 'mobile'] },
+    ],
+    liens: [
+      { slug: 'tresorerie', texte: 'Chaque encaissement entre en trésorerie.' },
+      { slug: 'ventes', texte: 'Le reçu est rattaché à sa facture.' },
+    ],
+  },
+  {
+    slug: 'pilotage',
+    numero: '04',
+    icon: LayoutDashboard,
+    titre: 'Pilotage',
+    resume: 'Qui vous doit quoi, depuis quand, et la TVA du mois : à jour, sans tableur à côté.',
+    accroche: 'Qui vous doit quoi, et la TVA du mois.',
+    intro:
+      'Tout ce que vous saisissez alimente l’accueil, les relances et les rapports. Vous voyez ce qu’on vous doit, ce que vous avez en caisse et sur Mobile Money, et la TVA à reverser, sans rien recompter.',
+    inclus: true,
+    points: [
+      { titre: 'Les chiffres du jour', texte: 'Dès l’accueil : ce qu’on vous doit, l’argent en caisse et sur Wave / Orange Money.' },
+      { titre: 'Les retards en vue', texte: 'Les factures impayées classées par ancienneté, avec la relance WhatsApp prête.' },
+      { titre: 'La TVA du mois', texte: 'Collectée, déduite des avoirs et des achats : le montant net à reverser.' },
+      { titre: 'Le chiffre d’affaires', texte: 'Par mois, trimestre ou année, par client et par produit ou service.' },
+      { titre: 'Pour le comptable', texte: 'Export de la TVA et des écritures au format SYSCOHADA, sans ressaisie.' },
+    ],
+    captures: [
+      { fichier: 'tableau-de-bord', legende: 'L’accueil : les chiffres du jour et les gestes du quotidien.', formats: ['desktop', 'mobile'] },
+      { fichier: 'relances', legende: 'Les factures à relancer, par ancienneté.', formats: ['desktop', 'mobile'] },
+      { fichier: 'rapports', legende: 'Le mois en chiffres : chiffre d’affaires, TVA nette, créances.', formats: ['desktop', 'mobile'] },
+    ],
+    liens: [
+      { slug: 'rapports', texte: 'TVA, chiffre d’affaires et exports comptables.' },
+      { slug: 'relances', texte: 'Les factures en retard, relancées par WhatsApp.' },
+      { slug: 'tresorerie', texte: 'Caisse, Mobile Money et banque.' },
+    ],
+  },
+];
+
+export const etapeParSlug = (slug: string | undefined) => ETAPES_PUBLIQUES.find(m => m.slug === slug);

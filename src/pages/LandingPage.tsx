@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
-import { MODULES_PUBLICS } from '@/content/modules';
+import { MODULES_PUBLICS, ETAPES_PUBLIQUES } from '@/content/modules';
 import {
   ArrowRight, Check, ChevronDown, FileText, Receipt, Fingerprint, Smartphone, ShieldCheck, Download, MessageCircle,
 } from 'lucide-react';
@@ -10,12 +10,6 @@ import {
 /*  Données de la page (exemples clairement signalés comme tels)       */
 /* ------------------------------------------------------------------ */
 
-const ETAPES = [
-  { n: '01', titre: 'Devis', texte: 'Le client accepte : un toucher le transforme en facture, sans rien ressaisir.' },
-  { n: '02', titre: 'Facture', texte: 'Numérotée, avec NINEA, RCCM, TVA et BRS au bon endroit. PDF signé, partagé par WhatsApp.' },
-  { n: '03', titre: 'Encaissement', texte: 'Wave, Orange Money, espèces : chaque paiement émet son reçu et entre en trésorerie.' },
-  { n: '04', titre: 'Pilotage', texte: 'Qui vous doit quoi, depuis quand, et la TVA du mois : à jour, sans tableur à côté.' },
-];
 
 
 const FAQ = [
@@ -288,11 +282,17 @@ export default function LandingPage() {
           <Eyebrow>Le fonctionnement</Eyebrow>
           <h2 className="mt-3 text-2xl sm:text-4xl font-black tracking-tight max-w-2xl">Une seule saisie. Le reste en découle.</h2>
           <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {ETAPES.map(e => (
-              <li key={e.n} className="rounded-2xl border border-border bg-card p-5">
-                <span className="text-sm font-black text-primary tabular-nums">{e.n}</span>
-                <h3 className="mt-2 text-lg font-black">{e.titre}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{e.texte}</p>
+            {ETAPES_PUBLIQUES.map(e => (
+              <li key={e.slug}>
+                <Link to={`/fonctionnement/${e.slug}`}
+                  className="group h-full rounded-2xl border border-border bg-card p-5 flex flex-col transition-all hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span className="text-sm font-black text-primary tabular-nums">{e.numero}</span>
+                  <h3 className="mt-2 text-lg font-black">{e.titre}</h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{e.resume}</p>
+                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
+                    Voir en images <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                </Link>
               </li>
             ))}
           </ol>
