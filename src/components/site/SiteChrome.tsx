@@ -87,6 +87,7 @@ export function SiteFooter({ onLanding = false }: { onLanding?: boolean }) {
             <li><Link to="/cgu" className="hover:text-primary">Conditions d’utilisation</Link></li>
             <li><Link to="/confidentialite" className="hover:text-primary">Politique de confidentialité</Link></li>
             <li><Link to="/protection-donnees" className="hover:text-primary">Protection des données</Link></li>
+            <li><Link to="/suppression-compte" className="hover:text-primary">Supprimer votre compte</Link></li>
           </ul>
         </nav>
       </div>
